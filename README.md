@@ -12,49 +12,44 @@ A workflow-first operating system for [Hermes Agent](https://hermes-agent.nousre
 
 ## The problem it solves
 
-Out of the box, when you spin up an agent to do a real-world job — a marketing
-agent, a research scout, an ops monitor — it is **not actually equipped to do
-that job well.** You get:
+Give a fresh agent a real job (run marketing, scout competitors, watch your
+infra) and something quietly goes wrong. It works the first day. By week three
+you can't remember what it's supposed to do, whether it's still doing it, or
+whether the thing it produced this morning was any good.
 
-- **A cron and a prayer.** You wire up one scheduled task, but there's no
-  structure for identifying the *other* triggers the job actually needs, or for
-  reasoning about when the agent should act.
-- **No reliable shape.** Two agents you build a month apart have nothing in
-  common structurally. Nothing is inspectable, comparable, or reusable.
-- **No way to evaluate performance.** The agent produces output and you have no
-  systematic way to know if it was any good, catch regressions, or improve it.
-- **Under-loved workflows.** The hardest failure: the harness ends up *inferring*
-  what work needs to happen at runtime. The agent guesses at its own job. That's
-  where quality dies — an agent improvising its task instead of executing a
-  precise, human-authored one.
+The decay has a shape, and it's always the same. You start with a cron and a
+prayer: one scheduled task, no thought given to the *other* moments the agent
+should wake up. The agent you build next month shares nothing structurally with
+this one, so nothing is comparable or reusable. Output accumulates with no way to
+judge it, catch a regression, or improve. And underneath all of it sits the real
+rot: the agent inferring its own job at runtime. Handed a loose instruction, it
+improvises the work each time. Improvisation is where quality dies.
 
-The fix is to **invert who owns the workflow.** The workflow is not something the
-agent infers — it is something **you** define, exactly and in advance, and then
-equip with the specific skills needed to do it in the real world. Smart Agent OS
-makes the **workflow** the atomic unit and forces every agent into a defined,
-inspectable **shape**. That shape does four things at once:
+The move that fixes this is small and total: **stop letting the agent decide what
+its job is.** You decide, exactly and in advance, and hand it the specific skills
+to carry that job out in the real world. The unit of value stops being "the
+agent" and becomes **the workflow** — a precise, human-authored specification the
+agent executes rather than invents.
 
-1. **Forces usefulness** — you can't create a vague agent; you must be exact about
-   what it does, how it's triggered, and what "done" produces.
-2. **Makes it predictable over time** — the agent's structure and place in the
-   filesystem are explicit and stable, not emergent.
-3. **Makes it evaluable** — every workflow can carry a quality gate, so
-   performance is measured, not assumed.
-4. **Makes it composable** — because every agent shares the same shape and reports
-   in a predictable way, agents can reliably read, trigger, and **manage other
-   agents.** This is what lets you build a real org of agents, not a pile of
-   scripts.
+Once the workflow is the unit, everything you couldn't do before falls out for
+free. You can't create a vague agent, because the shape won't let you leave the
+job blank. The agent's structure sits still on disk instead of drifting, so you
+can look at it in month three and know exactly what it is. Every workflow can
+carry a quality gate, so performance is measured rather than assumed. And because
+every agent wears the same shape and reports the same way, agents can read,
+trigger, and **manage each other** — which is the difference between a pile of
+scripts and an actual organization of agents.
 
-Smart Agents are fully **general** — you can build one to do anything — but they
-are general *in a predictable shape*, which is exactly what makes cross-agent
-coordination and agent-managing-agent structures possible.
+Smart Agents are fully general. You can build one to do anything. The point is
+that they're general *in a fixed shape*, and that fixed shape is precisely what
+makes coordination and agents-managing-agents possible at all.
 
 ## What a Smart Agent is — the full structure
 
 A Smart Agent is a first-class **definition** (`agent.yaml`) with a strict,
-schema-enforced shape. The canonical, always-authoritative version of this lives
-in **[`SMART_AGENT_SPEC.md`](./SMART_AGENT_SPEC.md)**; what follows is the
-working explanation.
+schema-enforced shape. The canonical, always-authoritative version lives in
+**[`SMART_AGENT_SPEC.md`](./SMART_AGENT_SPEC.md)**; what follows is the working
+explanation.
 
 ### The agent envelope
 
@@ -62,115 +57,139 @@ working explanation.
 |---|---|---|
 | **`id`** | lowercase slug; also its Hermes profile name | The agent is a real, isolated Hermes profile — its own process, memory, model, skills. Not a script. |
 | **`goal`** | `statement` (one sentence) · `serves` (who consumes its output) · `out_of_scope` (explicit boundary) | Narrowness is the point. An agent that "does everything" is the failure mode this prevents. |
-| **`skills`** | the Hermes skills it may load | The concrete real-world capabilities — this is how a workflow is *equipped* to actually do the task, not just describe it. |
+| **`skills`** | the Hermes skills it may load | The concrete real-world capabilities — how a workflow is *equipped* to do the task, not just describe it. |
 | **`memory`** | `private` · `shared_honcho` · `hybrid` | How it remembers across runs. |
 | **`home_topic`** | optional Telegram thread it speaks in | Its chat surface, if it has one. |
-| **`allowed_targets`** | other agent ids it's allowed to trigger / edit | The permission boundary for agent-manages-agent. Empty = it touches no one. |
+| **`allowed_targets`** | other agent ids it may trigger / edit | The permission boundary for agent-manages-agent. Empty = it touches no one. |
 | **`reports`** | the report **catalog** (see below) | So any manager/CEO agent knows how to read this agent's output. |
 | **`workflows`** | 1..N workflows | The actual work. Everything above exists to serve these. |
 
 ### The workflow — the atomic unit
 
-A workflow is not a task description the agent interprets. It is a **complete,
+A workflow is not a task the agent interprets. It is a **complete,
 self-contained specification of one job**, human-authored and exact. Each
 workflow *owns* everything it needs:
 
 - **`description`** — one line: what this workflow does.
-- **`triggers`** — how it fires. One or more of:
-  - `chat` — manual, or on mention
-  - `cron` — with a `schedule` (`0 9 * * *`, `every 2h`)
-  - `webhook` — with a `route` (external event)
-  - `agent_event` — with a `source` agent + `on: report.success|partial|fail|any` (another agent's output wakes it)
-  - **Triggers live INSIDE the workflow.** A cron is never a loose global thing — it belongs to the workflow it fires. This is what kills the "random crons nobody audits" problem.
-- **`harness`** — the mechanical environment, stated explicitly (never "use good
-  judgment"): `tools` it's allowed, optional `model` override, `max_turns`,
-  optional `cwd`, `scripts`, and `loops` (`max_iterations` + `until`).
-- **`job`** — the heart: `instructions` (the exact, detailed steps — the
-  human-authored work definition) + an **`output_contract`** declaring what
-  "done" produces: `artifact` (a file at a path), `structured` (JSON matching a
-  schema), or `message`. **String-dump outputs are forbidden** — every job has a
-  typed result.
-- **`report`** — every run emits one; its `type` must exist in the agent's
+- **`triggers`** — how it fires. One or more of `chat` (manual / on mention),
+  `cron` (a `schedule`), `webhook` (an external `route`), or `agent_event`
+  (a `source` agent + `on: report.success|partial|fail|any` — another agent's
+  output wakes it). **Triggers live inside the workflow.** A cron is never a
+  loose global thing; it belongs to the workflow it fires. That is what ends the
+  "random crons nobody audits" problem.
+- **`harness`** — the mechanical environment, stated explicitly rather than left
+  to judgment: allowed `tools`, an optional `model` override, `max_turns`, an
+  optional `cwd`, `scripts`, and `loops`.
+- **`job`** — the heart: `instructions` (the exact steps, the human-authored work
+  definition) plus an **`output_contract`** declaring what "done" produces —
+  `artifact` (a file at a path), `structured` (JSON against a schema), or
+  `message`. String-dump outputs are forbidden; every job has a typed result.
+- **`report`** — every run emits one, of a `type` that must exist in the agent's
   catalog. This is how output stays predictable and machine-readable.
-- **`eval`** *(optional)* — a quality gate: a `rubric` (what "good" means) and a
-  `fail_policy` — `rewrite` (fix it and re-run), `escalate` (flag a human),
-  `silent` (log only), or `block` (refuse to ship). Runs after `every` output or
-  on a `cron`. This is the performance-evaluation layer most agent setups
-  completely lack.
+- **`eval`** *(optional)* — a quality gate with a `rubric` (what "good" means) and
+  a `fail_policy`: `rewrite` (fix and re-run), `escalate` (flag a human),
+  `silent` (log only), or `block` (refuse to ship). This is the
+  performance-evaluation layer most agent setups never have.
 
 ### The report catalog
 
 Reporting is deliberately generic so any manager agent can read any worker's
-output without a rigid cross-agent schema:
+output without a rigid cross-agent schema. The agent-level `reports:` catalog
+lists each report **`type`** with a `description` and `consumer_notes` (how to
+interpret and act on it). Every workflow's `report.type` must be one of those
+types. Each run writes a **report envelope** (JSONL) to
+`SMART_OS_HOME/reports/<agent>/<workflow>.jsonl` — status, text, artifacts,
+metrics, and any eval verdict — and a CEO/kernel agent reads the catalog to know
+how to interpret each one.
 
-- The agent-level `reports:` catalog lists each report **`type`** with a
-  `description` and `consumer_notes` (how to interpret and act on it).
-- Every workflow's `report.type` must be one of the catalog types.
-- Each run writes a **report envelope** (JSONL) to
-  `SMART_OS_HOME/reports/<agent>/<workflow>.jsonl` — status, text, artifacts,
-  metrics, and any eval verdict. A CEO/kernel agent reads the catalog to know how
-  to interpret each type.
+## How an agent exists over time — in the filesystem
 
-### Annotated example — a real marketing agent
+The most important theoretical claim here: **a Smart Agent is a durable object on
+disk, not an event that happens and vanishes.** A cron job is a verb. It runs
+and is gone. A Smart Agent is a noun. It has a location, a state, and a history
+that all persist between the moments it's awake.
 
-Instead of "one cron that posts sometimes," the same job as a Smart Agent:
+Two kinds of things live in two different places, and the split is the whole
+point:
 
-```yaml
-id: scout                                   # its own Hermes profile
-goal:
-  statement: "Surface high-signal competitor moves in the AI-research space daily."
-  serves: "the ceo agent + Ian, for GTM decisions"
-  out_of_scope: "no posting, no outreach — read/analyze only"
-skills: [x-twitter, research-craft, arxiv]  # equipped to actually do the work
-allowed_targets: [analyst]                  # may wake the analyst agent
-memory: hybrid
+```
+The Hermes profile (framework)          The control plane — SMART_OS_HOME (~/.smart-os)
+────────────────────────────           ───────────────────────────────────────────────
+smartctl engine        ← code           SMART_AGENT_SPEC.md   ← what an agent IS
+schemas                ← code           agents/<id>/agent.yaml ← the definition (truth)
+skills (the 4 chat)    ← code           MANIFEST.json          ← the org, machine-readable
+                                         reports/<id>/*.jsonl   ← everything it ever produced
+   updatable, disposable                events/bus.jsonl       ← the coordination log
+   `hermes profile update`              ceo/org.md             ← the human-readable org view
 
-reports:                                    # the catalog managers read
-  - type: competitor_digest
-    description: "Ranked competitor moves with why-it-matters."
-    consumer_notes: "ceo escalates anything tagged 'threat' to Ian."
-
-workflows:
-  - id: daily_sweep
-    description: "Scan tracked competitors + arxiv for material moves."
-    triggers:
-      - { type: cron, schedule: "0 8 * * *" }   # the alarm clock — one of several possible
-      - { type: chat, when: mention }           # ...but you can also just ask it
-    harness:
-      tools: [web, x_search, file]
-      max_turns: 40
-    job:
-      instructions: >
-        1. Pull the tracked-handle list. 2. For each, fetch last-24h posts.
-        3. Cross-ref arxiv for new papers by the same orgs. 4. Rank by
-        materiality. 5. Write the digest with a why-it-matters line each.
-      output_contract:
-        kind: artifact
-        path: "reports/scout/digest-{date}.md"      # typed output, not a string dump
-    report:
-      type: competitor_digest
-    eval:                                          # the quality gate most setups lack
-      rubric:
-        - "every item has a source link"
-        - "materiality ranking is justified, not arbitrary"
-      fail_policy: rewrite
+                                            yours, durable, never clobbered by updates
 ```
 
-That agent has a *shape*: a clear goal, real skills, an exactly-specified job with
-a typed output, a quality gate, and — via `agent_event` triggers + `allowed_targets`
-— the ability to wake the `analyst` agent when it finds something. It's not a
-cron; the cron is just one of its alarm clocks. It's a defined, inspectable,
-evaluable unit that other agents can read and manage.
+The framework is machinery you can wipe and reinstall. The control plane is *your
+org* — it survives updates, and it's the thing you'd back up. An agent's identity
+(`agent.yaml`) and its entire lived history (`reports/`) sit side by side, so the
+agent is legible at any moment: you can read who it is and everything it's done in
+the same directory.
 
-### Not just a scheduler
+An agent's life is a loop between two states — **asleep on disk** and **awake as a
+process** — and every waking leaves a trace:
 
-A common misread: *"isn't this just crons + output?"* No. A worker is a **real
-Hermes agent** — its own profile, brain, memory, model, and skills. A trigger
-(cron, webhook, chat, or another agent's report) *wakes* it; it then **reasons**
-over its job, uses real tools, produces a typed output, and can wake other
-agents. The cron is the alarm clock, not the agent. What Smart Agent OS adds on
-top of raw Hermes is the enforced **shape** — so those agents are useful,
-predictable, evaluable, and composable instead of ad-hoc.
+```
+  ┌─────────────────────────────  agent at rest  ─────────────────────────────┐
+  │  agents/scout/agent.yaml   MANIFEST.json   reports/scout/*.jsonl (history) │
+  └──────────────┬─────────────────────────────────────────────▲──────────────┘
+                 │                                               │
+        a trigger fires                                  writes a report
+     (cron · webhook · chat ·                              envelope + emits
+      another agent's report)                              an event on the bus
+                 │                                               │
+                 ▼                                               │
+  ┌───────────────────────────  agent awake (a real       ──────┴──────────────┐
+  │  Hermes process boots the 'scout' profile → loads its skills, memory,      │
+  │  model → runs ONE workflow's job under its harness → produces typed output │
+  └────────────────────────────────────────────────────────────────────────────┘
+                 │
+                 └── the emitted event can wake a DOWNSTREAM agent, and the loop
+                     repeats with a different profile. That chain is the "org."
+```
+
+Read top to bottom: the agent is a file until something wakes it; waking is a full
+Hermes process with a brain, not a script; the run appends to a history that never
+resets; and the event it emits can wake the next agent. Time doesn't erase a Smart
+Agent — it accretes onto it. The `reports/` directory is literally the agent's
+memory of its own working life, and because it's plain JSONL on disk, any other
+agent (or you) can read the whole arc.
+
+### Why this is interesting (the theory)
+
+A few properties fall out of "durable object, not fleeting event" that are worth
+naming:
+
+- **The org is a filesystem.** There is no database, no orchestration server, no
+  hidden state. `MANIFEST.json` plus a tree of `agent.yaml` files *is* the
+  org chart. You can `cat` your company. This is deliberately boring
+  infrastructure so that the interesting behavior lives in the agents, not the
+  plumbing.
+- **Coordination is append-only, not commanded.** Agents don't call each other
+  through an API that could be down. One finishes, writes a report, and drops an
+  event on a log. A downstream agent wakes on that event. The system is a chain of
+  observations, not a graph of remote calls — which means it degrades gracefully
+  and is fully auditable after the fact by reading one file.
+- **Definitions are truth; everything else is derived.** The soul the agent runs
+  with, the manifest, the CEO's org view — all generated from `agent.yaml`. You
+  never hand-edit the derived files. Change the definition, reconcile, and the
+  live agent re-arms itself. The source of truth is small and human-readable; the
+  running system is a projection of it.
+- **Agents are self-aware and self-editing.** Every agent points to the same spec,
+  so it knows what kind of thing it is. Ask one to grow a new workflow and it can
+  reason about the job, propose the triggers and skills, and — inside its
+  permission boundary — rewrite its own definition through the engine, which
+  re-validates against the schema. A change that would break the agent is refused
+  before it ever reaches the running process. The system can safely modify itself.
+- **Legibility is the feature.** Because the whole thing is files with a fixed
+  shape, a manager agent can understand a worker it has never seen, and you can
+  understand an agent you built and forgot. The shape is what makes both the human
+  and the CEO agent able to reason about the fleet at all.
 
 ## How you use it
 
@@ -182,19 +201,17 @@ You **chat**. There is no CLI to memorize.
 
 Under the hood a deterministic engine (`smartctl`) does the writing, validating, compiling, and deploying — so the agent can't hallucinate a broken agent into existence. Chat is the surface; the engine is the guardrail.
 
-## Architecture
+## Architecture in one line
 
 ```
-you (chat) → smart-os kernel agent → smartctl engine
-                                        ├── agents/<id>/agent.yaml   (definitions)
-                                        ├── MANIFEST.json            (the org)
-                                        ├── reports/                 (jsonl envelopes)
-                                        └── events/                  (the coordination bus)
+you (chat) → smart-os kernel agent → smartctl engine → the control plane on disk
 ```
 
-- **No kanban / shared board.** Agents coordinate by event: one workflow finishes → emits a report → optionally triggers the next agent's workflow.
-- **Meta directory** is the nervous system: every agent's definition, state, and reports live here, readable by the CEO agent.
-- **Modules** (off by default): Honcho memory, a knowledge-vault adapter, a dashboard.
+Chat is the only surface. The kernel is the agent you talk to. `smartctl` is the
+deterministic engine that writes, validates, compiles, and deploys — so a
+hallucinated or malformed agent can't come into existence. Everything it produces
+lands in the control plane described above. **Modules** (off by default): Honcho
+memory, a knowledge-vault adapter, a dashboard.
 
 ## Updates are safe
 
