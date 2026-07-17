@@ -1,0 +1,23 @@
+name: smart-os
+version: 0.1.0
+description: "Workflow-first Smart Agent operating system for Hermes. Chat-only interface; forge specialized, testable, workflow-driven agents into a shared control plane."
+hermes_requires: ">=0.17.0"
+author: "Ian Lapham / 4D Studio"
+license: "MIT"
+
+env_requires:
+  - name: OPENROUTER_API_KEY
+    description: "Model access for the kernel agent and workers"
+    required: true
+  - name: SMART_OS_HOME
+    description: "Where agent definitions, manifest, reports, and events live (persists across profile updates)"
+    required: false
+    default: "~/.smart-os"
+  - name: HONCHO_API_KEY
+    description: "Optional — enables the shared/dialectic memory module"
+    required: false
+    default: ""
+  - name: VAULT_ROOT
+    description: "Optional — absolute path to a knowledge vault for the vault module"
+    required: false
+    default: ""

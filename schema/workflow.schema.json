@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "workflow.schema.json",
+  "title": "Workflow",
+  "description": "The atomic unit. Owns its triggers, harness, job, report, and optional eval.",
+  "type": "object",
+  "required": ["id", "description", "triggers", "harness", "job", "report"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+    "description": { "type": "string", "minLength": 12 },
+    "triggers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "type": "string", "enum": ["chat", "cron", "webhook", "agent_event"] },
+          "schedule": { "type": "string", "description": "cron only: '0 9 * * *' or 'every 2h'" },
+          "route": { "type": "string", "description": "webhook only: route name under /webhooks/" },
+          "source": { "type": "string", "description": "agent_event only: source agent id" },
+          "on": { "type": "string", "enum": ["report.success", "report.partial", "report.fail", "report.any"], "description": "agent_event only: which upstream event fires this. Grammar: report.<status> or report.any." },
+          "when": { "type": "string", "enum": ["manual", "mention"], "description": "chat only" }
+        },
+        "allOf": [
+          { "if": { "properties": { "type": { "const": "cron" } } }, "then": { "required": ["schedule"] } },
+          { "if": { "properties": { "type": { "const": "webhook" } } }, "then": { "required": ["route"] } },
+          { "if": { "properties": { "type": { "const": "agent_event" } } }, "then": { "required": ["source", "on"] } }
+        ]
+      }
+    },
+    "harness": {
+      "type": "object",
+      "required": ["tools", "max_turns"],
+      "additionalProperties": false,
+      "description": "Mechanical environment. NOT 'use good judgment' — explicit limits.",
+      "properties": {
+        "tools": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "model": { "type": "string", "description": "Override model for this workflow. Empty = agent default." },
+        "max_turns": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "cwd": { "type": "string", "description": "Absolute working dir, optional." },
+        "scripts": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Setup/helper scripts the harness may run." },
+        "loops": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_iterations": { "type": "integer", "minimum": 1, "default": 1 },
+            "until": { "type": "string", "description": "Stop condition description." }
+          }
+        }
+      }
+    },
+    "job": {
+      "type": "object",
+      "required": ["instructions", "output_contract"],
+      "additionalProperties": false,
+      "properties": {
+        "instructions": { "type": "string", "minLength": 20, "description": "Exact steps. The detailed work definition." },
+        "output_contract": {
+          "type": "object",
+          "required": ["kind"],
+          "description": "What 'done' produces. String dumps are forbidden.",
+          "properties": {
+            "kind": { "type": "string", "enum": ["artifact", "structured", "message"] },
+            "path": { "type": "string", "description": "artifact: where the output file lands." },
+            "schema": { "type": "object", "description": "structured: json-schema the output must satisfy." }
+          }
+        }
+      }
+    },
+    "report": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "description": "Every run emits one. 'type' must exist in the agent's report catalog.",
+      "properties": {
+        "type": { "type": "string" },
+        "include": { "type": "array", "items": { "type": "string" }, "description": "Fields to always include (status, artifacts, metrics...)." }
+      }
+    },
+    "eval": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional quality gate. Can block ship, force rewrite, or escalate.",
+      "properties": {
+        "after": { "type": "string", "enum": ["every", "cron"], "default": "every" },
+        "schedule": { "type": "string", "description": "cron only." },
+        "rubric": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "fail_policy": { "type": "string", "enum": ["rewrite", "escalate", "silent", "block"], "default": "escalate" }
+      },
+      "allOf": [
+        { "if": { "properties": { "after": { "const": "cron" } } }, "then": { "required": ["schedule"] } }
+      ]
+    }
+  }
+}

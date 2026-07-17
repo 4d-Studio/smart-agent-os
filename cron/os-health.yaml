@@ -1,0 +1,14 @@
+# Smart Agent OS — control-plane health + manifest rebuild.
+# Keeps MANIFEST.json and the CEO org map in sync with agent definitions,
+# and flags any agent stuck in an invalid/failing state.
+name: smart-os-health
+schedule: "0 * * * *"
+prompt: |
+  SMART-OS HEALTH. Run: python3 -m smartctl rebuild, then python3 -m smartctl status.
+  Read ~/.smart-os/ceo/org.md. If any agent is in state 'invalid' or has a
+  recent 'fail' report, summarize which and why in one short message. If
+  everything is healthy, reply with the single token: SILENT.
+toolsets:
+  - terminal
+  - file
+deliver: origin

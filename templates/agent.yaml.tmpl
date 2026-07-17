@@ -1,0 +1,52 @@
+# Smart Agent definition. Filled in through the creation flow, then validated.
+# Every field maps to schema/smart_agent.schema.json. Keep it honest and specific.
+
+id: example-scout            # lowercase slug; becomes the Hermes profile name
+version: 0.1.0
+
+goal:
+  statement: "One sentence describing exactly what this agent is for."
+  serves: "Who consumes the output (a human / the ceo agent / another agent id)."
+  out_of_scope: "What this agent explicitly does NOT do."
+
+skills: []                   # Hermes skill names this agent may load
+memory: private              # private | shared_honcho | hybrid
+home_topic: null             # optional Telegram forum thread_id
+allowed_targets: []          # other agent ids this one may trigger (default none)
+
+# Report catalog — generic, so a CEO agent can interpret each type.
+reports:
+  - type: run_summary
+    description: "What happened on a normal run of this agent."
+    consumer_notes: "Top line = status + artifacts. Scan for fails."
+
+workflows:
+  - id: main
+    description: "The one job this workflow does, in one line."
+    triggers:
+      - type: cron
+        schedule: "0 9 * * *"
+    harness:
+      tools: [web, file]
+      model: ""              # empty = agent default
+      max_turns: 20
+      cwd: ""
+      scripts: []
+      loops:
+        max_iterations: 1
+        until: ""
+    job:
+      instructions: >
+        Exact, detailed steps for the task. Not "stay on top of X" —
+        say precisely what to fetch, produce, and where to put it.
+      output_contract:
+        kind: artifact          # artifact | structured | message
+        path: "~/.smart-os/reports/example-scout/out.md"
+    report:
+      type: run_summary         # must exist in the catalog above
+      include: [status, artifacts]
+    eval:
+      after: every
+      rubric:
+        - "Output is specific and sourced, not generic."
+      fail_policy: escalate
