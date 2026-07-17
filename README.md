@@ -196,30 +196,11 @@ you (chat) → smart-os kernel agent → smartctl engine
 - **Meta directory** is the nervous system: every agent's definition, state, and reports live here, readable by the CEO agent.
 - **Modules** (off by default): Honcho memory, a knowledge-vault adapter, a dashboard.
 
-## What survives an update
+## Updates are safe
 
-Framework code lives in the Hermes profile (updatable via `hermes profile update`). Your agent definitions and reports live in `SMART_OS_HOME` (default `~/.smart-os`) and are **never** touched by updates.
-
-## Exposing a control endpoint (optional, per-install secret)
-
-smart-os ships **no** HTTP server — you chat with it. But if you (or a sibling
-deployment) ever put a control endpoint in front of it (e.g. a FastAPI `/exec`),
-**do not reuse your model key as the endpoint password.** Reusing
-`OPENROUTER_API_KEY` as the auth token leaks your model credits to anyone who
-can call the endpoint and couples two unrelated trust domains.
-
-Instead, give each deployment its own random secret:
-
-```bash
-# generate a fresh secret for this deployment
-python3 scripts/gen_exec_secret.py        # or: openssl rand -hex 32
-# then put it in .env
-SMART_OS_EXEC_SECRET=<the value>
-```
-
-Your endpoint checks the caller's token against `SMART_OS_EXEC_SECRET`. It's
-**optional and off by default** — leave it blank if you expose nothing. See
-`.env.EXAMPLE` for the full note.
+Updating the framework (`hermes profile update`) never touches your agents. Your
+agent definitions and reports live separately in `~/.smart-os`, so upgrades can't
+clobber your work.
 
 ## Status
 
