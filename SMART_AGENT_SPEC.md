@@ -33,6 +33,8 @@ Every agent is a definition (`agent.yaml`) with:
 
 ## 3. The workflow (the atomic unit)
 
+![Workflow anatomy: triggers → harness → job → report, with an optional eval quality gate](./docs/workflow.png)
+
 Each workflow OWNS everything it needs to do one job:
 
 - **`description`** — one line.
@@ -78,6 +80,10 @@ Reporting is intentionally loose so a CEO agent can read any agent's output:
   shared schema is imposed across agents.
 
 ## 6. How an agent lives in the broader system
+
+![The org: a kernel/CEO agent over workers, all sharing the control plane on disk](./docs/agent-org.png)
+
+![Agent lifecycle: at rest on disk → trigger fires → awake process → writes a report + emits an event → wakes a downstream agent](./docs/lifecycle.png)
 
 - The **control plane** is `SMART_OS_HOME` (default `~/.smart-os`):
   - `SMART_AGENT_SPEC.md` — this document.

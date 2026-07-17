@@ -86,7 +86,7 @@ A workflow is not a task the agent interprets. It is a **complete,
 self-contained specification of one job**, human-authored and exact. Each
 workflow *owns* everything it needs:
 
-![Anatomy of a workflow: triggers → harness → job → report, with an optional eval quality gate](./docs/workflow.png)
+![What is inside a single job: when it runs, what it can use, what to do, what it hands back, and an optional quality check](./docs/workflow-plain.png)
 
 - **`description`** — one line: what this workflow does.
 - **`triggers`** — how it fires. One or more of `chat` (manual / on mention),
@@ -122,7 +122,7 @@ how to interpret each one.
 
 ## How an agent exists over time — in the filesystem
 
-![Smart Agent OS — a top-level agent over specialized workers, all sharing one control plane on disk](./docs/agent-org.png)
+![A boss agent runs a team of specialized agents that all share one memory on disk](./docs/agent-org-plain.png)
 
 A Smart Agent is a durable object on disk, not an event that happens and
 vanishes. A cron job is a verb. It runs and is gone. A Smart Agent is a noun. It
@@ -154,7 +154,7 @@ the same directory.
 An agent's life is a loop between two states — **asleep on disk** and **awake as a
 process** — and every waking leaves a trace:
 
-![The life of a Smart Agent: at rest on disk → a trigger fires → awake as a real process → leaves a trace → wakes the next agent](./docs/lifecycle.png)
+![The life of an agent: asleep, something wakes it, it works, it leaves a record, then sleeps or hands off](./docs/lifecycle-plain.png)
 
 The agent is a file until something wakes it; waking is a full Hermes process with
 a brain, not a script; the run appends to a history that never resets; and the

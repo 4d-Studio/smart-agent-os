@@ -1,0 +1,46 @@
+# ============================================================
+# Smart Agent OS — org diagram (plain-language version)
+# ============================================================
+vars: {
+  d2-config: {
+    pad: 40
+    layout-engine: dagre
+  }
+}
+
+direction: down
+
+classes: {
+  boss: { style: { fill: "#08301f"; stroke: "#34d399"; stroke-width: 2; font-color: "#6ee7b7"; border-radius: 12 } }
+  worker: { style: { fill: "#0b2b38"; stroke: "#22d3ee"; stroke-width: 2; font-color: "#67e8f9"; border-radius: 12 } }
+  store: { style: { fill: "#0f172a"; stroke: "#a78bfa"; stroke-width: 2; font-color: "#ddd6fe"; border-radius: 8 } }
+}
+
+boss: "The boss agent\nyou chat with this one\nit runs and checks the others" { class: boss }
+
+scout: "Scout\nfinds things" { class: worker }
+analyst: "Analyst\nmakes sense of them" { class: worker }
+ops: "Ops-watch\nkeeps an eye on things" { class: worker }
+
+plane: "One shared memory — on disk, for the whole team" {
+  style: { fill: "#0a0a1f"; stroke: "#a78bfa"; stroke-width: 2; stroke-dash: 6; font-color: "#c4b5fd"; border-radius: 12 }
+  who: "who each agent is\n+ what it's meant to do" { class: store }
+  history: "everything each agent\nhas ever done" { class: store }
+  notes: "notes agents leave\nfor each other" { class: store }
+}
+
+boss -> scout: runs
+boss -> analyst
+boss -> ops
+
+scout -> analyst: "when Scout finishes,\nAnalyst wakes up" {
+  style: { stroke: "#fb923c"; stroke-dash: 4; font-color: "#fdba74" }
+}
+
+scout -> plane { style: { stroke: "#64748b" } }
+analyst -> plane { style: { stroke: "#64748b" } }
+ops -> plane { style: { stroke: "#64748b" } }
+
+plane -> boss: "the boss can read\nall of it" {
+  style: { stroke: "#a78bfa"; stroke-dash: 3; font-color: "#c4b5fd" }
+}

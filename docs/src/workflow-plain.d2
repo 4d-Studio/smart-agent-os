@@ -1,0 +1,29 @@
+# ============================================================
+# Smart Agent OS — what's inside a job (plain-language)
+# ============================================================
+vars: {
+  d2-config: { pad: 40; layout-engine: dagre }
+}
+
+direction: right
+
+classes: {
+  wf:   { style: { fill: "#0a0a1f"; stroke: "#22d3ee"; stroke-width: 2; font-color: "#67e8f9"; border-radius: 12 } }
+  part: { style: { fill: "#0f172a"; stroke: "#475569"; stroke-width: 2; font-color: "#e2e8f0"; border-radius: 8 } }
+  fire: { style: { fill: "#1c1207"; stroke: "#fbbf24"; stroke-width: 2; font-color: "#fcd34d"; border-radius: 8 } }
+  gate: { style: { fill: "#2b0f1a"; stroke: "#fb7185"; stroke-width: 2; font-color: "#fda4af"; border-radius: 8 } }
+}
+
+workflow: "One job\nyou write it out exactly.\neverything below is spelled out, not guessed." {
+  class: wf
+
+  triggers: "When it runs\non a timer, an alert,\na message, or a hand-off" { class: fire }
+  tools: "What it's allowed to use\nits tools and its limits" { class: part }
+  task: "What to do\nthe exact steps —\nand what a finished result looks like" { class: part }
+  result: "What it hands back\na clear, tidy result\n(never a messy blob)" { class: part }
+  check: "A quality check (optional)\nif the work is weak: fix it,\nflag a human, or hold it back" { class: gate }
+
+  triggers -> tools -> task -> result: { style: { stroke: "#64748b" } }
+  task -> check: "graded against" { style: { stroke: "#fb7185"; stroke-dash: 4 } }
+  check -> result: { style: { stroke: "#fb7185"; stroke-dash: 4 } }
+}
