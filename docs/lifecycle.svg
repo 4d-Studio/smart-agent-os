@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="560" viewBox="0 0 1100 560" font-family="'JetBrains Mono','Courier New',monospace">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+    </pattern>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#64748b"/>
+    </marker>
+    <marker id="ae" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#fb923c"/>
+    </marker>
+  </defs>
+
+  <rect width="1100" height="560" fill="#020617"/>
+  <rect width="1100" height="560" fill="url(#grid)"/>
+
+  <circle cx="40" cy="42" r="5" fill="#22d3ee"/>
+  <text x="56" y="47" fill="#e2e8f0" font-size="22" font-weight="700">The life of a Smart Agent</text>
+  <text x="56" y="70" fill="#64748b" font-size="12">a file at rest → woken by a trigger → a real process → leaves a trace → wakes the next agent</text>
+
+  <!-- ===== flow arrows (behind boxes) ===== -->
+  <path d="M 300 200 L 300 300" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M 500 350 L 720 350" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M 820 300 L 820 205" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M 720 150 L 500 150" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M 900 350 C 1010 350, 1010 470, 560 470 L 300 470 L 300 420" stroke="#fb923c" stroke-width="1.6" fill="none" stroke-dasharray="5,4" marker-end="url(#ae)"/>
+  <text x="620" y="492" fill="#fb923c" font-size="10" text-anchor="middle">the report becomes an event → wakes a downstream agent (the loop repeats as the org)</text>
+
+  <!-- labels on arrows -->
+  <text x="315" y="255" fill="#94a3b8" font-size="10">trigger fires</text>
+  <text x="610" y="340" fill="#94a3b8" font-size="10" text-anchor="middle">produces</text>
+  <text x="835" y="255" fill="#94a3b8" font-size="10">appends</text>
+  <text x="610" y="140" fill="#94a3b8" font-size="10" text-anchor="middle">sleeps again</text>
+
+  <!-- ===== 1. AT REST ===== -->
+  <rect x="120" y="120" width="360" height="80" rx="8" fill="#0f172a"/>
+  <rect x="120" y="120" width="360" height="80" rx="8" fill="rgba(76,29,149,0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="140" y="147" fill="#c4b5fd" font-size="13" font-weight="700">1 · AT REST — just files on disk</text>
+  <text x="140" y="168" fill="#cbd5e1" font-size="10">agents/scout/agent.yaml  (identity + workflows)</text>
+  <text x="140" y="185" fill="#94a3b8" font-size="9.5">reports/scout/*.jsonl  (its whole history)</text>
+
+  <!-- ===== 2. TRIGGER ===== -->
+  <rect x="150" y="300" width="300" height="90" rx="8" fill="#0f172a"/>
+  <rect x="150" y="300" width="300" height="90" rx="8" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="170" y="327" fill="#fcd34d" font-size="13" font-weight="700">2 · A TRIGGER FIRES</text>
+  <text x="170" y="349" fill="#cbd5e1" font-size="10">cron · webhook · chat ·</text>
+  <text x="170" y="366" fill="#cbd5e1" font-size="10">another agent's report</text>
+  <text x="170" y="383" fill="#64748b" font-size="9">(triggers live inside the workflow)</text>
+
+  <!-- ===== 3. AWAKE ===== -->
+  <rect x="500" y="300" width="400" height="90" rx="8" fill="#0f172a"/>
+  <rect x="500" y="300" width="400" height="90" rx="8" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+  <text x="520" y="327" fill="#6ee7b7" font-size="13" font-weight="700">3 · AWAKE — a real Hermes process</text>
+  <text x="520" y="349" fill="#cbd5e1" font-size="10">boots the profile → loads skills, memory, model</text>
+  <text x="520" y="366" fill="#cbd5e1" font-size="10">runs ONE workflow's job under its harness</text>
+  <text x="520" y="383" fill="#94a3b8" font-size="9.5">reasons, uses tools — a brain, not a script</text>
+
+  <!-- ===== 4. TRACE ===== -->
+  <rect x="720" y="120" width="300" height="85" rx="8" fill="#0f172a"/>
+  <rect x="720" y="120" width="300" height="85" rx="8" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+  <text x="740" y="147" fill="#67e8f9" font-size="13" font-weight="700">4 · LEAVES A TRACE</text>
+  <text x="740" y="169" fill="#cbd5e1" font-size="10">writes a typed report envelope (JSONL)</text>
+  <text x="740" y="186" fill="#94a3b8" font-size="9.5">emits an event on the bus</text>
+
+  <!-- footnote -->
+  <text x="120" y="530" fill="#475569" font-size="10">Time doesn't erase a Smart Agent — it accretes onto it. The reports/ directory is the agent's memory of its own working life.</text>
+</svg>

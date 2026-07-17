@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" font-family="'JetBrains Mono','Courier New',monospace">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#14203a" stroke-width="0.6"/>
+    </pattern>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34d399"/>
+      <stop offset="0.5" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.42" r="0.6">
+      <stop offset="0" stop-color="#0b3b57" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#020617" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="0.4"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="340" fill="#020617"/>
+  <rect width="1200" height="340" fill="url(#grid)"/>
+  <rect width="1200" height="340" fill="url(#halo)"/>
+
+  <!-- top hairline -->
+  <rect x="0" y="0" width="1200" height="3" fill="url(#glow)" opacity="0.85"/>
+
+  <!-- ===== glyph: a top node over three worker nodes on a base plane ===== -->
+  <g transform="translate(150,170)">
+    <!-- base plane (shared filesystem) -->
+    <rect x="-88" y="52" width="176" height="20" rx="4" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="6,4"/>
+    <!-- links -->
+    <path d="M0,-40 L-58,18" stroke="#334155" stroke-width="2"/>
+    <path d="M0,-40 L0,18" stroke="#334155" stroke-width="2"/>
+    <path d="M0,-40 L58,18" stroke="#334155" stroke-width="2"/>
+    <path d="M-58,34 L-58,52" stroke="#334155" stroke-width="2"/>
+    <path d="M0,34 L0,52" stroke="#334155" stroke-width="2"/>
+    <path d="M58,34 L58,52" stroke="#334155" stroke-width="2"/>
+    <!-- workers -->
+    <circle cx="-58" cy="26" r="13" fill="#0b2b38" stroke="#22d3ee" stroke-width="2.5"/>
+    <circle cx="0"  cy="26" r="13" fill="#0b2b38" stroke="#22d3ee" stroke-width="2.5"/>
+    <circle cx="58" cy="26" r="13" fill="#0b2b38" stroke="#22d3ee" stroke-width="2.5"/>
+    <!-- top-level boss -->
+    <circle cx="0" cy="-40" r="18" fill="#08301f" stroke="#34d399" stroke-width="3"/>
+    <circle cx="0" cy="-40" r="6" fill="#34d399"/>
+  </g>
+
+  <!-- ===== wordmark ===== -->
+  <text x="290" y="150" fill="#f1f5f9" font-size="62" font-weight="800" letter-spacing="-1">Smart Agent OS</text>
+  <text x="292" y="196" fill="url(#glow)" font-size="21" font-weight="600">forge specialized, testable, workflow-driven agents</text>
+
+  <!-- ===== underline meta row ===== -->
+  <rect x="292" y="216" width="470" height="1.5" fill="#1e293b"/>
+  <text x="292" y="244" fill="#64748b" font-size="15">
+    <tspan fill="#6ee7b7">one org</tspan>  ·  <tspan fill="#c4b5fd">one filesystem</tspan>  ·  <tspan fill="#67e8f9">agents that manage agents</tspan>
+  </text>
+
+  <!-- ===== corner tag ===== -->
+  <text x="1176" y="316" fill="#334155" font-size="12" text-anchor="end">a distribution for Hermes Agent</text>
+
+  <!-- bottom hairline -->
+  <rect x="0" y="337" width="1200" height="3" fill="url(#glow)" opacity="0.5"/>
+</svg>

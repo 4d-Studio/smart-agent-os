@@ -1,12 +1,28 @@
-# Smart Agent OS
+<div align="center">
 
-A workflow-first operating system for [Hermes Agent](https://hermes-agent.nousresearch.com). Turns one sloppy mega-agent into a fleet of **Smart Agents** — specialized, testable, workflow-driven units that actually do their jobs well.
+![Smart Agent OS](./docs/banner.png)
 
-> **Just want to get running?** → **[`QUICKSTART.md`](./QUICKSTART.md)** — 0→1 in 5 minutes (install, keys, BotFather, first agent).
+**Forge specialized, testable, workflow-driven agents on top of [Hermes Agent](https://hermes-agent.nousresearch.com).**
+Stop shipping one sloppy mega-agent with random crons. Build a fleet of narrow, inspectable **Smart Agents** that actually do their jobs — and manage each other.
 
-> **Installing this with an AI agent?** Point it at **[`AGENT_INSTALL.md`](./AGENT_INSTALL.md)** and say *"install this."* Read the warnings there first.
+[![License: MIT](https://img.shields.io/badge/License-MIT-a78bfa.svg?style=flat-square)](./LICENSE)
+[![Status: v0 experimental](https://img.shields.io/badge/status-v0%20experimental-fbbf24?style=flat-square)](#status)
+[![Hermes ≥ 0.17](https://img.shields.io/badge/Hermes-%E2%89%A5%200.17-34d399?style=flat-square)](https://hermes-agent.nousresearch.com)
+[![Install: one line](https://img.shields.io/badge/install-one%20line-22d3ee?style=flat-square)](#install-in-one-line)
 
-> **The canonical definition of a Smart Agent** — its shape, rules, coordination, and self-editing — lives in **[`SMART_AGENT_SPEC.md`](./SMART_AGENT_SPEC.md)**. Every agent in the fleet points to that one document.
+**[Quickstart](./QUICKSTART.md)** · **[The Spec](./SMART_AGENT_SPEC.md)** · **[Install with an agent](./AGENT_INSTALL.md)**
+
+</div>
+
+---
+
+### Install in one line
+
+```bash
+hermes profile install github.com/4d-Studio/smart-os --name boss
+```
+
+Then say **"create a new smart agent"** in chat. That's the whole interface. Full path in **[QUICKSTART.md](./QUICKSTART.md)** (keys, BotFather, first agent — 5 minutes).
 
 ---
 
@@ -106,10 +122,10 @@ how to interpret each one.
 
 ![Smart Agent OS — a top-level agent over specialized workers, all sharing one control plane on disk](./docs/agent-org.png)
 
-The most important theoretical claim here: **a Smart Agent is a durable object on
-disk, not an event that happens and vanishes.** A cron job is a verb. It runs
-and is gone. A Smart Agent is a noun. It has a location, a state, and a history
-that all persist between the moments it's awake.
+A Smart Agent is a durable object on disk, not an event that happens and
+vanishes. A cron job is a verb. It runs and is gone. A Smart Agent is a noun. It
+has a location, a state, and a history that all persist between the moments it's
+awake.
 
 Two kinds of things live in two different places, and the split is the whole
 point:
@@ -136,31 +152,14 @@ the same directory.
 An agent's life is a loop between two states — **asleep on disk** and **awake as a
 process** — and every waking leaves a trace:
 
-```
-  ┌─────────────────────────────  agent at rest  ─────────────────────────────┐
-  │  agents/scout/agent.yaml   MANIFEST.json   reports/scout/*.jsonl (history) │
-  └──────────────┬─────────────────────────────────────────────▲──────────────┘
-                 │                                               │
-        a trigger fires                                  writes a report
-     (cron · webhook · chat ·                              envelope + emits
-      another agent's report)                              an event on the bus
-                 │                                               │
-                 ▼                                               │
-  ┌───────────────────────────  agent awake (a real       ──────┴──────────────┐
-  │  Hermes process boots the 'scout' profile → loads its skills, memory,      │
-  │  model → runs ONE workflow's job under its harness → produces typed output │
-  └────────────────────────────────────────────────────────────────────────────┘
-                 │
-                 └── the emitted event can wake a DOWNSTREAM agent, and the loop
-                     repeats with a different profile. That chain is the "org."
-```
+![The life of a Smart Agent: at rest on disk → a trigger fires → awake as a real process → leaves a trace → wakes the next agent](./docs/lifecycle.png)
 
-Read top to bottom: the agent is a file until something wakes it; waking is a full
-Hermes process with a brain, not a script; the run appends to a history that never
-resets; and the event it emits can wake the next agent. Time doesn't erase a Smart
-Agent — it accretes onto it. The `reports/` directory is literally the agent's
-memory of its own working life, and because it's plain JSONL on disk, any other
-agent (or you) can read the whole arc.
+The agent is a file until something wakes it; waking is a full Hermes process with
+a brain, not a script; the run appends to a history that never resets; and the
+event it emits can wake the next agent. Time doesn't erase a Smart Agent — it
+accretes onto it. The `reports/` directory is literally the agent's memory of its
+own working life, and because it's plain JSONL on disk, any other agent (or you)
+can read the whole arc.
 
 ### Why this is interesting (the theory)
 
@@ -201,19 +200,13 @@ You **chat**. There is no CLI to memorize.
 - *"How's the fleet doing?"* → reads the manifest, summarizes agents and pass rates.
 - *"Show me the scout's latest reports"* → reads report envelopes and explains them.
 
-Under the hood a deterministic engine (`smartctl`) does the writing, validating, compiling, and deploying — so the agent can't hallucinate a broken agent into existence. Chat is the surface; the engine is the guardrail.
-
-## Architecture in one line
+Under the hood a deterministic engine (`smartctl`) does the writing, validating, compiling, and deploying — so the agent can't hallucinate a broken agent into existence. Chat is the surface; the engine is the guardrail:
 
 ```
 you (chat) → smart-os kernel agent → smartctl engine → the control plane on disk
 ```
 
-Chat is the only surface. The kernel is the agent you talk to. `smartctl` is the
-deterministic engine that writes, validates, compiles, and deploys — so a
-hallucinated or malformed agent can't come into existence. Everything it produces
-lands in the control plane described above. **Modules** (off by default): Honcho
-memory, a knowledge-vault adapter, a dashboard.
+**Modules** (off by default): Honcho memory, a knowledge-vault adapter, a dashboard.
 
 ## Updates are safe
 
