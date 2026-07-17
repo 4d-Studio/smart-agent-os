@@ -13,29 +13,31 @@ Agents are **not one-shot**. When you first build a workflow you often don't yet
 
 ## Commands
 
+> `smartctl` = `PYTHONPATH="$HERMES_HOME/scripts" python3 -m smartctl` — works from any directory, auto-inits on first use.
+
 ```bash
 # add / remove agent-level skills (then auto-reconciles)
-python3 -m smartctl edit add-skill <id> <skill> [<skill>...]
-python3 -m smartctl edit remove-skill <id> <skill> [<skill>...]
+smartctl edit add-skill <id> <skill> [<skill>...]
+smartctl edit remove-skill <id> <skill> [<skill>...]
 
 # add tools to a specific workflow's harness
-python3 -m smartctl edit add-tool <id> <workflow> <tool> [<tool>...]
+smartctl edit add-tool <id> <workflow> <tool> [<tool>...]
 
 # extend the report catalog
-python3 -m smartctl edit add-report <id> <type> "<description>" --notes "<consumer_notes>"
+smartctl edit add-report <id> <type> "<description>" --notes "<consumer_notes>"
 
 # set any dotted field (workflow fields addressed as workflows.<wf_id>.<path>)
-python3 -m smartctl edit set <id> goal.out_of_scope "..."
-python3 -m smartctl edit set <id> workflows.main.harness.max_turns 40
+smartctl edit set <id> goal.out_of_scope "..."
+smartctl edit set <id> workflows.main.harness.max_turns 40
 
 # replace or add a whole workflow from a YAML fragment
-python3 -m smartctl edit replace-workflow <id> /path/to/workflow.yaml
+smartctl edit replace-workflow <id> /path/to/workflow.yaml
 
 # force a re-validate + recompile (after manual yaml edits)
-python3 -m smartctl edit reconcile <id>
+smartctl edit reconcile <id>
 
 # figure out what skills a workflow probably needs
-python3 -m smartctl suggest-skills <id> <workflow>
+smartctl suggest-skills <id> <workflow>
 ```
 
 ## Workflow

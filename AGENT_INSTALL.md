@@ -27,6 +27,7 @@ Tell the user, in plain language:
 - Hermes Agent `>= 0.17.0` (`hermes --version`)
 - `git` available
 - A model API key the new profile can use (OpenRouter/Anthropic/etc.)
+- Python deps (auto-checked): `pyyaml`, `jsonschema`, `referencing`. If missing, run `pip3 install -r <profile>/requirements.txt`.
 
 ---
 
@@ -36,9 +37,9 @@ Tell the user, in plain language:
 hermes profile install github.com/4d-Studio/smart-os --name smart-os --alias
 ```
 
-This creates a Hermes profile named `smart-os` seeded with the kernel prompt, framework skills, schemas, templates, and the `smartctl` engine.
+This creates a Hermes profile named `smart-os` seeded with the kernel prompt, framework skills, schemas, templates, and the `smartctl` engine. (Private repo? Use an authenticated git URL.)
 
-> If installing into a specific existing Hermes host, the operator runs the above on that host. It is a new profile; it does not overwrite `default`.
+> It is a new profile; it does not overwrite `default`.
 
 Report to the user: profile created, path shown by the installer.
 
@@ -52,32 +53,21 @@ smart-os setup
 
 Do NOT paste keys into chat. Have the user set them directly.
 
-## Phase 3 — Initialize the control plane
+## Phase 3 — Verify (control plane auto-inits)
 
-From the smart-os profile, the kernel agent runs its init routine (this is what happens when the user says *"initialize smart-os"* in chat):
-
-```bash
-python3 -m smartctl init
-```
-
-This:
-- creates `SMART_OS_HOME` (default `~/.smart-os`) with `agents/`, `reports/`, `events/`, `MANIFEST.json`, `ceo/`
-- asks (in chat) which optional modules to enable: `honcho`, `vault`, `dashboard` — all default OFF
-- optionally wires a Telegram control bot/home topic if the user wants a human surface
-
-## Phase 4 — Verify
+There is **no manual init step** — the engine creates the control plane on first use. Just verify:
 
 ```bash
-python3 -m smartctl status
+PYTHONPATH="$HERMES_HOME/scripts" python3 -m smartctl status
 ```
 
-Should report: control plane healthy, 0 agents, modules state, schema version.
+Should report: control plane healthy, 0 agents, modules `none`, schema version. Optional modules (honcho/vault/dashboard) are enabled later only if the user asks, via `smartctl init --modules ...`.
 
 Report the summary to the user.
 
-## Phase 5 — Hand off
+## Phase 4 — Hand off
 
-Tell the user they can now, **in chat**:
+Tell the user they can now, **in chat with the `smart-os` agent**:
 - *"Create a new smart agent"* — starts the guided ~30-min creation flow
 - *"Show fleet status"* — reads the manifest
 - *"Show reports for <agent>"* — reads report envelopes

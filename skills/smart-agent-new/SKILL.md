@@ -16,15 +16,19 @@ You are running the **creation flow**. This is the crown jewel of Smart Agent OS
 All writes go through `smartctl` so nothing broken can be saved or deployed:
 
 ```bash
-python3 -m smartctl wizard steps      # the ordered questions to walk through
-python3 -m smartctl wizard template   # the exact agent.yaml shape to fill
-python3 -m smartctl wizard save FILE   # validate + save a drafted agent.yaml
-python3 -m smartctl compile <id>       # render worker soul + wire triggers + register
-python3 -m smartctl deploy <id> --dry-run   # show the deploy plan
-python3 -m smartctl deploy <id>        # provision the Hermes profile + arm triggers
+smartctl wizard steps      # the ordered questions to walk through
+smartctl wizard template   # the exact agent.yaml shape to fill
+smartctl wizard save FILE   # validate + save a drafted agent.yaml
+smartctl compile <id>       # render worker soul + wire triggers + register
+smartctl deploy <id> --dry-run   # show the deploy plan
+smartctl deploy <id>        # provision the Hermes profile + arm triggers
 ```
 
-The `smartctl` package ships in `scripts/` of this profile. Run it from there (or ensure it's on `PYTHONPATH`).
+**Invoking `smartctl`:** in every command below, `smartctl` means:
+```bash
+PYTHONPATH="$HERMES_HOME/scripts" python3 -m smartctl
+```
+It works from any directory and auto-creates the control plane on first use — no `cd`, no manual init.
 
 ## How to run the conversation
 

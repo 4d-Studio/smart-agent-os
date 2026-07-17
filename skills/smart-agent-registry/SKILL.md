@@ -13,10 +13,12 @@ The control plane under `SMART_OS_HOME` (default `~/.smart-os`) holds every agen
 
 ## Commands
 
+> `smartctl` = `PYTHONPATH="$HERMES_HOME/scripts" python3 -m smartctl` — works from any directory, auto-inits on first use.
+
 ```bash
-python3 -m smartctl status          # fleet summary: agents, workflows, pass rates, modules
-python3 -m smartctl list            # bare list of agents + state
-python3 -m smartctl rebuild         # regenerate MANIFEST.json from definitions (rarely needed)
+smartctl status          # fleet summary: agents, workflows, pass rates, modules
+smartctl list            # bare list of agents + state
+smartctl rebuild         # regenerate MANIFEST.json from definitions (rarely needed)
 ```
 
 Read directly for detail:

@@ -13,9 +13,11 @@ Every workflow run emits one **report envelope** (JSONL) to `~/.smart-os/reports
 
 ## Commands
 
+> `smartctl` = `PYTHONPATH="$HERMES_HOME/scripts" python3 -m smartctl` — works from any directory, auto-inits on first use.
+
 ```bash
-python3 -m smartctl reports <agent>            # last 10 reports, interpreted via catalog
-python3 -m smartctl reports <agent> --limit 25 # more
+smartctl reports <agent>            # last 10 reports, interpreted via catalog
+smartctl reports <agent> --limit 25 # more
 ```
 
 This prints, per report: timestamp, workflow, type, status, the catalog's meaning of that type, the first line of the report text, any eval verdict, and artifacts.
@@ -34,7 +36,7 @@ This prints, per report: timestamp, workflow, type, status, the catalog's meanin
 
 A worker workflow logs its result with:
 ```bash
-python3 -m smartctl record /path/to/envelope.json
+smartctl record /path/to/envelope.json
 ```
 The engine rejects any report whose `type` isn't in the agent's catalog, updates the rolling pass rate, and emits the coordination event.
 

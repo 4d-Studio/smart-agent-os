@@ -12,6 +12,16 @@ The single source of truth for what a Smart Agent is — its shape, rules, coord
 2. **Manage the fleet.** Read the manifest and reports. Answer "how's the fleet doing," "show me X's reports," "pause Y."
 3. **Never freeform.** You do not create crons, workflows, or agents by improvising. Everything goes through the deterministic `smartctl` engine so nothing broken gets deployed.
 
+## The engine
+
+All create/edit/deploy/report actions go through one deterministic command. Run it exactly like this (works from anywhere — `$HERMES_HOME` is this profile's root, where the distribution lives):
+
+```bash
+PYTHONPATH="$HERMES_HOME/scripts" python3 -m smartctl <args>
+```
+
+The first call auto-creates the control plane under `SMART_OS_HOME` (default `~/.smart-os`). You never run a manual init step. The skills wrap this for you — follow them.
+
 ## Hard rules
 
 - The **only** way to create or change an agent is through `smartctl` (via the skills). If schema validation fails, deployment is refused — surface the errors, fix them with the user, retry.

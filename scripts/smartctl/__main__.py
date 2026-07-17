@@ -112,6 +112,12 @@ def _record(file: str) -> int:
 def main(argv=None) -> int:
     ap = build_parser()
     args = ap.parse_args(argv)
+    # Auto-create the control plane on first use so there's no manual init step.
+    if args.cmd != "init":
+        from . import paths
+        if not paths.manifest_path().exists():
+            from . import control
+            control.cmd_init(type("A", (), {"modules": ""})())
     return args.func(args) or 0
 
 

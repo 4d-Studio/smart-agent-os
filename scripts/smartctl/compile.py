@@ -229,6 +229,11 @@ def deploy_agent(agent_id: str, dry_run: bool = False, arm: bool = True) -> tupl
         pdir.mkdir(parents=True, exist_ok=True)
         if soul_path.exists():
             (pdir / "SOUL.md").write_text(soul_path.read_text())
+        # A worker is narrow: drop the kernel skills the clone dragged in, keep
+        # only the self-editing set (seeded below).
+        wskills = pdir / "skills"
+        if wskills.exists():
+            shutil.rmtree(wskills)
     except Exception as ex:
         out.append(f"! could not seed soul: {ex}")
 
