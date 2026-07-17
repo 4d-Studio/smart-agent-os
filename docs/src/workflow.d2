@@ -1,0 +1,36 @@
+# ============================================================
+# Smart Agent OS — anatomy of a workflow (the atomic unit)
+# ============================================================
+vars: {
+  d2-config: {
+    pad: 40
+    layout-engine: dagre
+  }
+}
+
+direction: right
+
+classes: {
+  wf:   { style: { fill: "#0a0a1f"; stroke: "#22d3ee"; stroke-width: 2; font-color: "#67e8f9"; border-radius: 10 } }
+  part: { style: { fill: "#0f172a"; stroke: "#475569"; stroke-width: 2; font-color: "#e2e8f0"; border-radius: 6 } }
+  fire: { style: { fill: "#1c1207"; stroke: "#fbbf24"; font-color: "#fcd34d"; border-radius: 6 } }
+  gate: { style: { fill: "#2b0f1a"; stroke: "#fb7185"; font-color: "#fda4af"; border-radius: 6 } }
+}
+
+workflow: "A WORKFLOW\nthe atomic unit — human-authored, exact.\nit OWNS everything it needs to do one job." {
+  class: wf
+
+  triggers: "TRIGGERS · how it fires\nchat · cron · webhook · agent_event\n(they live inside the workflow)" { class: fire }
+
+  harness: "HARNESS · the mechanical environment\ntools · model · max_turns · cwd · loops\n(explicit limits, not 'use good judgment')" { class: part }
+
+  job: "JOB · the heart\ninstructions (exact steps)\n+ output_contract\nartifact | structured | message\n(no string dumps)" { class: part }
+
+  report: "REPORT · every run emits one\ntyped, from the agent's catalog\n→ predictable & machine-readable" { class: part }
+
+  eval: "EVAL · optional quality gate\nrubric + fail_policy\nrewrite · escalate · silent · block" { class: gate }
+
+  triggers -> harness -> job -> report: { style: { stroke: "#64748b" } }
+  job -> eval: "checked against" { style: { stroke: "#fb7185"; stroke-dash: 4 } }
+  eval -> report: "verdict rides along" { style: { stroke: "#fb7185"; stroke-dash: 4 } }
+}

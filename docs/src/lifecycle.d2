@@ -1,0 +1,34 @@
+# ============================================================
+# Smart Agent OS — the life of a Smart Agent (state loop)
+# ============================================================
+vars: {
+  d2-config: {
+    pad: 40
+    layout-engine: dagre
+  }
+}
+
+direction: down
+
+classes: {
+  rest:  { style: { fill: "#0f172a"; stroke: "#a78bfa"; stroke-width: 2; font-color: "#ddd6fe"; border-radius: 8 } }
+  fire:  { style: { fill: "#1c1207"; stroke: "#fbbf24"; stroke-width: 2; font-color: "#fcd34d"; border-radius: 8 } }
+  awake: { style: { fill: "#08301f"; stroke: "#34d399"; stroke-width: 2; font-color: "#6ee7b7"; border-radius: 8 } }
+  trace: { style: { fill: "#0b2b38"; stroke: "#22d3ee"; stroke-width: 2; font-color: "#67e8f9"; border-radius: 8 } }
+}
+
+rest: "1 · AT REST — just files on disk\nagents/scout/agent.yaml  (identity + workflows)\nreports/scout/*.jsonl  (its whole history)" { class: rest }
+
+fire: "2 · A TRIGGER FIRES\ncron · webhook · chat\nor another agent's report\n(triggers live in the workflow)" { class: fire }
+
+awake: "3 · AWAKE — a real process\nboots profile → skills, memory, model\nruns ONE workflow, its harness\nreasons + uses tools, not a script" { class: awake }
+
+trace: "4 · LEAVES A TRACE\nwrites a typed report envelope (JSONL)\nemits an event on the bus" { class: trace }
+
+rest -> fire: "something wakes it" { style: { stroke: "#64748b" } }
+fire -> awake: "boots" { style: { stroke: "#64748b" } }
+awake -> trace: "produces typed output" { style: { stroke: "#64748b" } }
+trace -> rest: "appends to history, sleeps again" { style: { stroke: "#64748b" } }
+trace -> fire: "the event wakes a downstream agent" {
+  style: { stroke: "#fb923c"; stroke-dash: 4; font-color: "#fdba74" }
+}

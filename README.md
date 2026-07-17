@@ -86,6 +86,8 @@ A workflow is not a task the agent interprets. It is a **complete,
 self-contained specification of one job**, human-authored and exact. Each
 workflow *owns* everything it needs:
 
+![Anatomy of a workflow: triggers → harness → job → report, with an optional eval quality gate](./docs/workflow.png)
+
 - **`description`** — one line: what this workflow does.
 - **`triggers`** — how it fires. One or more of `chat` (manual / on mention),
   `cron` (a `schedule`), `webhook` (an external `route`), or `agent_event`
