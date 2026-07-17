@@ -198,7 +198,7 @@ def deploy_agent(agent_id: str, dry_run: bool = False, arm: bool = True) -> tupl
     real = _hermes_available() and not dry_run
     tag = "" if real else "[dry-run] "
 
-    steps = [f"{tag}hermes profile create {agent_id} --clone --no-skills (or update)",
+    steps = [f"{tag}hermes profile create {agent_id} --clone (config+keys from kernel)",
              f"{tag}seed soul -> profiles/{agent_id}/SOUL.md",
              f"{tag}seed skills {', '.join(_WORKER_SKILLS)} + smartctl access"]
     for c in wiring.get("crons", []):
@@ -215,9 +215,16 @@ def deploy_agent(agent_id: str, dry_run: bool = False, arm: bool = True) -> tupl
         return True, steps
 
     # --- real provisioning ---
-    rc, msg = _run(["hermes", "profile", "create", agent_id, "--clone", "--no-skills"])
-    # profile may already exist; that's fine, we continue to seed.
     pdir = _profile_dir(agent_id)
+    already = pdir.exists() and (pdir / "config.yaml").exists()
+    if not already:
+        # --clone gives the worker a working config + keys copied from the kernel
+        # (smart-os) profile. (--no-skills is mutually exclusive with --clone, so
+        # we clone then opt out of bundled-skill re-seeding.)
+        rc, msg = _run(["hermes", "profile", "create", agent_id, "--clone"])
+        if rc != 0 and "already exists" not in msg.lower():
+            return False, [f"profile create failed for '{agent_id}': {msg[:300]}"]
+        _run(["hermes", "-p", agent_id, "skills", "opt-out"])
     try:
         pdir.mkdir(parents=True, exist_ok=True)
         if soul_path.exists():
