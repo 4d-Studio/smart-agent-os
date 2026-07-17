@@ -30,17 +30,31 @@ def validate_report(envelope: dict) -> list[str]:
 def _validate_against(schema_name: str, obj: dict, extra=None) -> list[str]:
     try:
         import jsonschema  # type: ignore
-        from jsonschema import Draft7Validator, RefResolver
+        from jsonschema import Draft7Validator
 
         schema = _load_schema(schema_name)
-        base = paths.schema_dir().as_uri() + "/"
-        store = {
+        all_schemas = {
             "smart_agent.schema.json": _load_schema("smart_agent.schema.json"),
             "workflow.schema.json": _load_schema("workflow.schema.json"),
             "report.schema.json": _load_schema("report.schema.json"),
         }
-        resolver = RefResolver(base_uri=base, referrer=schema, store=store)
-        validator = Draft7Validator(schema, resolver=resolver)
+
+        # Prefer the modern `referencing` registry (jsonschema >= 4.18);
+        # fall back to the deprecated RefResolver on older installs.
+        validator = None
+        try:
+            from referencing import Registry, Resource  # type: ignore
+
+            resources = [(name, Resource.from_contents(s)) for name, s in all_schemas.items()]
+            registry = Registry().with_resources(resources)
+            validator = Draft7Validator(schema, registry=registry)
+        except ImportError:
+            from jsonschema import RefResolver  # type: ignore
+
+            base = paths.schema_dir().as_uri() + "/"
+            resolver = RefResolver(base_uri=base, referrer=schema, store=all_schemas)
+            validator = Draft7Validator(schema, resolver=resolver)
+
         errors = []
         for e in sorted(validator.iter_errors(obj), key=lambda x: list(x.path)):
             loc = "/".join(str(p) for p in e.path) or "(root)"

@@ -45,6 +45,8 @@ def _render_worker_soul(defn: dict) -> str:
         "workflows": "\n".join(wf_lines),
         "reports": "\n".join(report_lines),
         "allowed_targets": ", ".join(defn.get("allowed_targets", [])) or "(none)",
+        "spec_path": str(paths.home() / "SMART_AGENT_SPEC.md"),
+        "home": str(paths.home()),
     }
     if tmpl_path.exists():
         tmpl = tmpl_path.read_text()
@@ -150,43 +152,112 @@ def _hermes_available() -> bool:
     return shutil.which("hermes") is not None
 
 
-def deploy_agent(agent_id: str, dry_run: bool = False) -> tuple[bool, list[str]]:
-    """Create/update the Hermes profile for this agent and arm triggers.
+def _run(cmd: list[str]) -> tuple[int, str]:
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        return r.returncode, (r.stdout + r.stderr).strip()
+    except Exception as ex:  # pragma: no cover
+        return 1, str(ex)
 
-    If hermes CLI is missing, forces dry-run and prints the plan.
+
+# Skills every worker gets so it understands the system and can edit itself.
+_WORKER_SKILLS = ["smart-agent-edit", "smart-agent-registry", "smart-agent-report"]
+
+
+def _profile_dir(agent_id: str) -> Path:
+    """Best-effort path to a Hermes profile home for seeding files."""
+    from os.path import expanduser
+    return Path(expanduser(f"~/.hermes/profiles/{agent_id}"))
+
+
+def _workflow_run_cmd(agent_id: str, workflow_id: str) -> str:
+    """The prompt a cron/webhook fires: run one workflow, emit its report."""
+    return (
+        f"Run your workflow '{workflow_id}' exactly as defined in your agent.yaml. "
+        f"Read the spec at $SMART_OS_HOME/SMART_AGENT_SPEC.md if you need to. "
+        f"Produce the workflow's output contract, then record a report via "
+        f"`python3 -m smartctl record` with a valid envelope. Its report.type "
+        f"must be in your catalog."
+    )
+
+
+def deploy_agent(agent_id: str, dry_run: bool = False, arm: bool = True) -> tuple[bool, list[str]]:
+    """Provision the Hermes profile for this agent, seed its soul + self-editing
+    skills, and ARM its workflow-owned triggers (crons/webhooks).
+
+    If hermes CLI is missing, forces dry-run and prints the plan. Set arm=False
+    to create the profile without firing triggers.
     """
     compiled = paths.read_json(paths.agent_dir(agent_id) / "compiled.json", default={})
     if not compiled.get("ok"):
         return False, [f"'{agent_id}' is not compiled — run compile first"]
 
     wiring = paths.read_json(paths.agent_dir(agent_id) / "wiring.json", default={})
-    plan: list[str] = []
+    soul_path = paths.agent_dir(agent_id) / "SOUL.generated.md"
+    out: list[str] = []
     real = _hermes_available() and not dry_run
-    prefix = "" if real else "[dry-run] "
+    tag = "" if real else "[dry-run] "
 
-    plan.append(f"{prefix}hermes profile create {agent_id} --no-skills   (or update if exists)")
-    plan.append(f"{prefix}seed generated soul -> profiles/{agent_id}/SOUL.md")
+    steps = [f"{tag}hermes profile create {agent_id} --clone --no-skills (or update)",
+             f"{tag}seed soul -> profiles/{agent_id}/SOUL.md",
+             f"{tag}seed skills {', '.join(_WORKER_SKILLS)} + smartctl access"]
     for c in wiring.get("crons", []):
-        plan.append(f"{prefix}hermes -p {agent_id} cron create \"{c['schedule']}\" <workflow:{c['workflow']}>")
+        steps.append(f"{tag}arm cron '{c['schedule']}' -> workflow {c['workflow']}")
     for w in wiring.get("webhooks", []):
-        plan.append(f"{prefix}hermes -p {agent_id} webhook subscribe {w['route']} <workflow:{w['workflow']}>")
+        steps.append(f"{tag}arm webhook '{w['route']}' -> workflow {w['workflow']}")
     for e in wiring.get("events", []):
-        plan.append(f"{prefix}subscribe {agent_id}:{e['workflow']} to event {e['source']}.{e['on']}")
-    if not wiring.get("crons") and not wiring.get("webhooks") and not wiring.get("events"):
-        plan.append(f"{prefix}(chat-only agent — no background triggers)")
+        steps.append(f"{tag}subscribe {agent_id}:{e['workflow']} to {e['source']}.{e['on']}")
+    if not (wiring.get("crons") or wiring.get("webhooks") or wiring.get("events")):
+        steps.append(f"{tag}(chat-only — no background triggers)")
 
-    if real:
-        # Actual provisioning is intentionally conservative in v0: create the
-        # profile + seed the soul. Trigger arming is left as the printed plan
-        # until the operator confirms, to avoid surprise background processes.
-        try:
-            subprocess.run(["hermes", "profile", "create", agent_id, "--no-skills"], check=False,
-                           capture_output=True, text=True, timeout=120)
-        except Exception as ex:  # pragma: no cover
-            return False, [f"profile create failed: {ex}"]
-        registry.write_status(agent_id, state="deployed")
-        plan.append("✓ profile created; trigger arming plan above (confirm to arm)")
-    else:
+    if not real:
         registry.write_status(agent_id, state="deploy_planned")
+        return True, steps
 
-    return True, plan
+    # --- real provisioning ---
+    rc, msg = _run(["hermes", "profile", "create", agent_id, "--clone", "--no-skills"])
+    # profile may already exist; that's fine, we continue to seed.
+    pdir = _profile_dir(agent_id)
+    try:
+        pdir.mkdir(parents=True, exist_ok=True)
+        if soul_path.exists():
+            (pdir / "SOUL.md").write_text(soul_path.read_text())
+    except Exception as ex:
+        out.append(f"! could not seed soul: {ex}")
+
+    # Seed the self-editing skills into the worker profile so it understands the
+    # system and can revise itself. Copy from this distribution's skills/.
+    skills_src = paths.repo_root() / "skills"
+    for sk in _WORKER_SKILLS:
+        src = skills_src / sk
+        if src.exists():
+            dst = pdir / "skills" / sk
+            try:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                if not dst.exists():
+                    shutil.copytree(src, dst)
+            except Exception as ex:
+                out.append(f"! could not seed skill {sk}: {ex}")
+
+    armed = 0
+    if arm:
+        for c in wiring.get("crons", []):
+            prompt = _workflow_run_cmd(agent_id, c["workflow"])
+            rc, m = _run(["hermes", "-p", agent_id, "cron", "create", c["schedule"], prompt,
+                          "--name", f"{agent_id}-{c['workflow']}"])
+            armed += 1 if rc == 0 else 0
+            if rc != 0:
+                out.append(f"! cron arm failed for {c['workflow']}: {m[:120]}")
+        for w in wiring.get("webhooks", []):
+            prompt = _workflow_run_cmd(agent_id, w["workflow"])
+            rc, m = _run(["hermes", "-p", agent_id, "webhook", "subscribe", w["route"],
+                          "--prompt", prompt, "--skills", ",".join(_WORKER_SKILLS)])
+            armed += 1 if rc == 0 else 0
+            if rc != 0:
+                out.append(f"! webhook arm failed for {w['workflow']}: {m[:120]}")
+        # agent_event triggers are handled by the OS event router (bus.jsonl);
+        # recorded in wiring, no external subscription needed here.
+
+    registry.write_status(agent_id, state="deployed", armed_triggers=armed)
+    out = steps + ["", f"✓ deployed '{agent_id}' — profile seeded, {armed} trigger(s) armed"] + out
+    return True, out

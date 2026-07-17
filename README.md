@@ -4,6 +4,8 @@ A workflow-first operating system for [Hermes Agent](https://hermes-agent.nousre
 
 > **Installing this with an AI agent?** Point it at **[`AGENT_INSTALL.md`](./AGENT_INSTALL.md)** and say *"install this."* Read the warnings there first.
 
+> **The canonical definition of a Smart Agent** — its shape, rules, coordination, and self-editing — lives in **[`SMART_AGENT_SPEC.md`](./SMART_AGENT_SPEC.md)**. Every agent in the fleet points to that one document.
+
 ---
 
 ## The problem it solves

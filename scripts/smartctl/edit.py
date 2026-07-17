@@ -103,40 +103,65 @@ def add_report_type(agent_id: str, rtype: str, description: str, consumer_notes:
 
 def set_field(agent_id: str, dotted: str, value) -> tuple[bool, list[str]]:
     """Set a dotted path on the agent def, e.g. goal.out_of_scope or
-    workflows.<wf_id>.harness.max_turns. Then reconcile."""
+    workflows.<wf_id>.harness.max_turns. Validates on a copy BEFORE persisting,
+    so the on-disk agent.yaml never holds a schema-invalid value from a set op."""
+    import copy
+
     defn = _load(agent_id)
     if not defn:
         return False, [f"no agent '{agent_id}'"]
-    ok, msg = _set_dotted(defn, dotted, value)
+    trial = copy.deepcopy(defn)
+    ok, msg = _set_dotted(trial, dotted, value)
     if not ok:
         return False, [msg]
-    _save(agent_id, defn)
+    errors = validate.validate_agent(trial)
+    if errors:
+        return False, [f"set {dotted} = {value} would make the agent invalid — not saved:"] + [f"  - {e}" for e in errors]
+    _save(agent_id, trial)
     return _reconcile(agent_id, note=f"set {dotted} = {value}")
 
 
 def _set_dotted(defn: dict, dotted: str, value) -> tuple[bool, str]:
-    parts = dotted.split(".")
-    node = defn
-    for i, p in enumerate(parts[:-1]):
-        # workflows.<id>.* addressing
-        if p == "workflows" and i + 1 < len(parts):
-            wf_id = parts[i + 1]
-            wf = _find_workflow(defn, wf_id)
-            if not wf:
-                return False, f"no workflow '{wf_id}'"
-            node = wf
-            # skip the id segment
-            parts = parts[i + 2 :]
-            return _set_dotted_node(node, parts, value)
-        node = node.setdefault(p, {})
-    node[parts[-1]] = value
-    return True, "ok"
+    """Walk a dotted path and set the leaf. Robust: never raises on malformed
+    paths — returns (False, message) instead. Supports workflows.<id>.* and
+    numeric list indices (e.g. skills.0)."""
+    parts = [p for p in dotted.split(".") if p != ""]
+    if not parts:
+        return False, "empty path"
+
+    # workflows.<id>.<rest...> addressing
+    if parts[0] == "workflows":
+        if len(parts) < 3:
+            return False, "workflow path needs workflows.<id>.<field...>"
+        wf = _find_workflow(defn, parts[1])
+        if not wf:
+            return False, f"no workflow '{parts[1]}'"
+        return _walk_set(wf, parts[2:], value)
+
+    return _walk_set(defn, parts, value)
 
 
-def _set_dotted_node(node: dict, parts: list[str], value) -> tuple[bool, str]:
+def _walk_set(node, parts: list[str], value) -> tuple[bool, str]:
+    if not parts:
+        return False, "empty path"
     for p in parts[:-1]:
-        node = node.setdefault(p, {})
-    node[parts[-1]] = value
+        if isinstance(node, list):
+            if not p.isdigit() or int(p) >= len(node):
+                return False, f"bad list index '{p}'"
+            node = node[int(p)]
+        elif isinstance(node, dict):
+            node = node.setdefault(p, {})
+        else:
+            return False, f"cannot descend into '{p}' (not a container)"
+    leaf = parts[-1]
+    if isinstance(node, list):
+        if not leaf.isdigit() or int(leaf) >= len(node):
+            return False, f"bad list index '{leaf}'"
+        node[int(leaf)] = value
+    elif isinstance(node, dict):
+        node[leaf] = value
+    else:
+        return False, f"cannot set '{leaf}' (not a container)"
     return True, "ok"
 
 
@@ -194,8 +219,28 @@ def _reconcile(agent_id: str, note: str = "", redeploy: bool = True) -> tuple[bo
     return ok, out
 
 
+def _actor_may_edit(actor: str | None, target: str) -> tuple[bool, str]:
+    """Enforce the self-edit boundary. If actor is None, it's the kernel/CEO
+    (may edit anyone). Otherwise the actor may edit itself, or any agent in its
+    own allowed_targets — nothing else."""
+    if not actor:
+        return True, ""
+    if actor == target:
+        return True, ""
+    actor_def = _load(actor)
+    allowed = set(actor_def.get("allowed_targets", [])) if actor_def else set()
+    if target in allowed:
+        return True, ""
+    return False, f"'{actor}' may not edit '{target}' (only itself or its allowed_targets {sorted(allowed)})"
+
+
 def cmd_edit(args) -> int:
     sub = args.edit_cmd
+    actor = getattr(args, "actor", None)
+    ok_actor, why = _actor_may_edit(actor, args.agent)
+    if not ok_actor:
+        print(why)
+        return 1
     if sub == "add-skill":
         ok, msgs = add_skill(args.agent, args.skills)
     elif sub == "remove-skill":
@@ -224,6 +269,10 @@ def _coerce(v: str):
         return v.lower() == "true"
     try:
         return int(v)
+    except ValueError:
+        pass
+    try:
+        return float(v)
     except ValueError:
         return v
 

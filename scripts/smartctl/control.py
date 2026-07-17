@@ -12,6 +12,13 @@ def cmd_init(args) -> int:
     for d in (paths.agents_dir(), paths.reports_dir(), paths.events_dir(), paths.ceo_dir()):
         d.mkdir(parents=True, exist_ok=True)
 
+    # Copy the canonical spec into the control plane so every agent on this
+    # machine reads the same single source of truth.
+    spec_src = paths.repo_root() / "SMART_AGENT_SPEC.md"
+    spec_dst = paths.home() / "SMART_AGENT_SPEC.md"
+    if spec_src.exists():
+        spec_dst.write_text(spec_src.read_text())
+
     if not paths.manifest_path().exists():
         registry.rebuild()
 
@@ -35,7 +42,7 @@ def cmd_init(args) -> int:
         paths.write_json(h / "modules.json", cfg)
 
     print(f"✓ control plane ready at {h}")
-    print(f"  agents/     reports/     events/     ceo/     MANIFEST.json")
+    print("  SMART_AGENT_SPEC.md   agents/   reports/   events/   ceo/   MANIFEST.json")
     if modules:
         print(f"  modules enabled: {', '.join(modules)}")
     else:
