@@ -2,6 +2,8 @@
 
 A workflow-first operating system for [Hermes Agent](https://hermes-agent.nousresearch.com). Turns one sloppy mega-agent into a fleet of **Smart Agents** — specialized, testable, workflow-driven units that actually do their jobs well.
 
+> **Just want to get running?** → **[`QUICKSTART.md`](./QUICKSTART.md)** — 0→1 in 5 minutes (install, keys, BotFather, first agent).
+
 > **Installing this with an AI agent?** Point it at **[`AGENT_INSTALL.md`](./AGENT_INSTALL.md)** and say *"install this."* Read the warnings there first.
 
 > **The canonical definition of a Smart Agent** — its shape, rules, coordination, and self-editing — lives in **[`SMART_AGENT_SPEC.md`](./SMART_AGENT_SPEC.md)**. Every agent in the fleet points to that one document.
@@ -57,6 +59,27 @@ you (chat) → smart-os kernel agent → smartctl engine
 ## What survives an update
 
 Framework code lives in the Hermes profile (updatable via `hermes profile update`). Your agent definitions and reports live in `SMART_OS_HOME` (default `~/.smart-os`) and are **never** touched by updates.
+
+## Exposing a control endpoint (optional, per-install secret)
+
+smart-os ships **no** HTTP server — you chat with it. But if you (or a sibling
+deployment) ever put a control endpoint in front of it (e.g. a FastAPI `/exec`),
+**do not reuse your model key as the endpoint password.** Reusing
+`OPENROUTER_API_KEY` as the auth token leaks your model credits to anyone who
+can call the endpoint and couples two unrelated trust domains.
+
+Instead, give each deployment its own random secret:
+
+```bash
+# generate a fresh secret for this deployment
+python3 scripts/gen_exec_secret.py        # or: openssl rand -hex 32
+# then put it in .env
+SMART_OS_EXEC_SECRET=<the value>
+```
+
+Your endpoint checks the caller's token against `SMART_OS_EXEC_SECRET`. It's
+**optional and off by default** — leave it blank if you expose nothing. See
+`.env.EXAMPLE` for the full note.
 
 ## Status
 
