@@ -104,6 +104,8 @@ how to interpret each one.
 
 ## How an agent exists over time — in the filesystem
 
+![Smart Agent OS — a top-level agent over specialized workers, all sharing one control plane on disk](./docs/agent-org.png)
+
 The most important theoretical claim here: **a Smart Agent is a durable object on
 disk, not an event that happens and vanishes.** A cron job is a verb. It runs
 and is gone. A Smart Agent is a noun. It has a location, a state, and a history
