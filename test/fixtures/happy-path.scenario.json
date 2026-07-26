@@ -1,0 +1,20 @@
+{
+  "name": "happy-path",
+  "steps": [
+    {
+      "call": "execute",
+      "agentId": "x-poster",
+      "behavior": {
+        "kind": "artifact",
+        "path": "out/tweet.md",
+        "content": "Ship day. 4D Studio is live.",
+        "output": "Drafted and saved the tweet.",
+        "costUsd": 0.05
+      }
+    },
+    {
+      "call": "chat",
+      "behavior": { "kind": "output", "output": "Posted the daily tweet at 9am." }
+    }
+  ]
+}
