@@ -1,0 +1,39 @@
+{
+  "description": "Smart Agent Kit enforcement: the quality gate runs at Stop/SubagentStop; PreToolUse protects gate state, kit files, and mid-run agent definitions, and (best-effort) denies Bash commands that touch gate state mid-run.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/gate.sh",
+            "timeout": 300
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/gate.sh",
+            "timeout": 300
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/protect.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

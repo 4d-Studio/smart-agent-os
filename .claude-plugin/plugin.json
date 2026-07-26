@@ -1,0 +1,12 @@
+{
+  "name": "smart-agent-kit",
+  "displayName": "Smart Agent Kit",
+  "version": "0.1.0",
+  "description": "Define agent work by a schema (goal → workflow → human-authored evals → report) and mechanically enforce it: a Stop-hook gate blocks the run until the report exists and every eval passes, with judged evals graded by a fresh read-only judge.",
+  "author": { "name": "Ian Lapham" },
+  "license": "MIT",
+  "keywords": ["evals", "quality-gate", "agents", "hooks"],
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "agents": []
+}
