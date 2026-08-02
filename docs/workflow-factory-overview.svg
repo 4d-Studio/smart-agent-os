@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="720" viewBox="0 0 1600 720" role="img" aria-labelledby="title desc">
+  <title id="title">How Workflow Factory works</title>
+  <desc id="desc">Define a recurring job, approve its rules, let Hermes run it, then check and save the result.</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#DDE4DA" stroke-width="1"/>
+    </pattern>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0 0L12 6L0 12Z" fill="#315E56"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#17362F" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="720" rx="28" fill="#F5F7F2"/>
+  <rect width="1600" height="720" rx="28" fill="url(#grid)" opacity="0.62"/>
+
+  <text x="800" y="74" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="700" fill="#102E28">One job. The same rules every run.</text>
+  <text x="800" y="112" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#4D665F">Workflow Factory sits around Hermes and checks the work.</text>
+
+  <!-- arrows are drawn before cards -->
+  <path d="M390 342H455" stroke="#315E56" stroke-width="5" marker-end="url(#arrow)"/>
+  <path d="M765 342H830" stroke="#315E56" stroke-width="5" marker-end="url(#arrow)"/>
+  <path d="M1140 342H1205" stroke="#315E56" stroke-width="5" marker-end="url(#arrow)"/>
+
+  <!-- card 1 -->
+  <g filter="url(#shadow)">
+    <rect x="70" y="190" width="320" height="305" rx="22" fill="#FFFFFF" stroke="#A7D74C" stroke-width="4"/>
+  </g>
+  <rect x="96" y="216" width="82" height="34" rx="17" fill="#E8F7C8"/>
+  <text x="137" y="239" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#365600">01 DEFINE</text>
+  <text x="96" y="302" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#102E28">Describe the job</text>
+  <text x="96" y="349" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">What goes in</text>
+  <text x="96" y="383" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">What must come out</text>
+  <text x="96" y="417" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">Which tools it may use</text>
+  <text x="96" y="451" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">How the result is checked</text>
+
+  <!-- card 2 -->
+  <g filter="url(#shadow)">
+    <rect x="445" y="190" width="320" height="305" rx="22" fill="#FFFFFF" stroke="#61CDBB" stroke-width="4"/>
+  </g>
+  <rect x="471" y="216" width="96" height="34" rx="17" fill="#DDF7F2"/>
+  <text x="519" y="239" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#0E6155">02 APPROVE</text>
+  <text x="471" y="302" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#102E28">Review the rules</text>
+  <text x="471" y="349" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">You see the exact job</text>
+  <text x="471" y="383" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">You approve the checks</text>
+  <text x="471" y="417" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">Changes need approval</text>
+
+  <!-- card 3 -->
+  <g filter="url(#shadow)">
+    <rect x="820" y="190" width="320" height="305" rx="22" fill="#FFFFFF" stroke="#6FA5D8" stroke-width="4"/>
+  </g>
+  <rect x="846" y="216" width="74" height="34" rx="17" fill="#E4EFFA"/>
+  <text x="883" y="239" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#205584">03 RUN</text>
+  <text x="846" y="302" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#102E28">Hermes does the job</text>
+  <text x="846" y="349" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">New inputs</text>
+  <text x="846" y="383" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">Approved tools</text>
+  <text x="846" y="417" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">Limited retries</text>
+
+  <!-- card 4 -->
+  <g filter="url(#shadow)">
+    <rect x="1195" y="190" width="335" height="305" rx="22" fill="#FFFFFF" stroke="#C98BCE" stroke-width="4"/>
+  </g>
+  <rect x="1221" y="216" width="126" height="34" rx="17" fill="#F4E6F5"/>
+  <text x="1284" y="239" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#77427B">04 CHECK + SAVE</text>
+  <text x="1221" y="302" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#102E28">See what happened</text>
+  <text x="1221" y="349" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">Pass, retry, or stop</text>
+  <text x="1221" y="383" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">Why it passed or failed</text>
+  <text x="1221" y="417" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">A saved run record</text>
+  <text x="1221" y="451" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D665F">Old and new versions compared</text>
+
+  <path d="M1360 528C1360 620 985 628 795 628C605 628 230 620 230 528" fill="none" stroke="#315E56" stroke-width="4" stroke-dasharray="10 9" marker-end="url(#arrow)"/>
+  <rect x="650" y="585" width="300" height="58" rx="29" fill="#102E28"/>
+  <text x="800" y="622" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#F5F7F2">Run again with new inputs</text>
+</svg>

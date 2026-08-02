@@ -1,61 +1,73 @@
-# Workflow Factory
+# Workflow Factory makes recurring Hermes jobs repeatable.
 
-A Hermes plugin for recurring agent jobs.
+Workflow Factory is a Hermes plugin for jobs you run more than once.
 
-If you ask an agent to do the same job every day or every week, a prompt and a cron schedule are not enough. The prompt can change, the model can change, and a bad result can look successful.
+**If a prompt is the instruction, Workflow Factory is the job description, quality check, and run history around it.**
 
-Workflow Factory saves the job's rules, asks you to approve them, checks every result, and keeps a record of what happened.
+You describe what the job should do, what it may use, and what a good result must contain. You approve those rules. Hermes runs the job, Workflow Factory checks the result, and you get a record of what happened.
 
-## Is it useful?
+[**Quickstart**](#quickstart) · [**How it works**](#how-it-works) · [**Features**](#features) · [**Operations**](./docs/operations.md) · [**Security**](./SECURITY.md)
 
-Yes, for one narrow case: a read-only Hermes job that runs repeatedly and needs a result you can check.
-
-Use it when:
-
-- the same Hermes job runs repeatedly;
-- the result must follow a specific format;
-- you need to know why a run passed or failed;
-- you want to test a revised job before replacing the current one.
-
-Do not use it for one-off chats or general agent automation. Version `0.1.0` only supports read-only jobs. It refuses jobs that post, purchase, send messages, change accounts, or have unknown side effects.
-
-## Why not just use a prompt and cron?
-
-Cron decides when to send a prompt. It does not define which inputs are valid, what the output must contain, how to check the result, or what to save when something fails.
-
-Workflow Factory adds those missing rules around the job. Hermes still runs the agent and owns the schedule.
-
-## What you provide
-
-- The job you want Hermes to repeat
-- The inputs it may accept
-- The output it must return
-- The tools it may use
-- The checks a result must pass
-
-## What you get
-
-- An approved, saved version of the job
-- A clear pass or failure for each run
-- A record of the inputs, output, checks, models, cost, and failure reason
-- Warnings when a scheduled run is missing, late, duplicated, or unfinished
-- A way to run the old and revised versions on the same saved cases before switching
+> **Cron tells Hermes when to run. Workflow Factory checks whether the job was done correctly.**
 
 ## How it works
 
-1. **Describe the job.** Tell Hermes what the job should do, what it may use, and what a good result must contain.
-2. **Approve the rules.** Workflow Factory shows you the exact rules and checks. If judgment by a model is required, the job cannot run until you approve those checks.
-3. **Run through Hermes.** Hermes performs the job with the approved inputs and tools.
-4. **Check the result.** Fixed checks run first. A separate judge model can review qualities that code cannot check, such as whether a report is well supported.
-5. **Save what happened.** The plugin records the run so you can inspect failures, audit schedules, and compare a revised job with the current one.
+![Define the job, approve its rules, run it through Hermes, then check and save the result.](./docs/workflow-factory-overview.png)
 
-A model cannot write its own grading rules, approve them, grade its work, and replace the current job by itself.
+1. **Define the job.** Write down the accepted inputs, required result, allowed tools, and checks.
+2. **Approve the rules.** You review the exact job before it can run. Later changes need approval too.
+3. **Run through Hermes.** Hermes does the work with new inputs.
+4. **Check and save.** Workflow Factory checks the result, decides whether to pass, retry, or stop, and saves the run.
 
-## Install and use
+The same approved job can run again tomorrow with different inputs. If it fails, you can see why. If you change it, you can compare the revised job with the current one before switching.
+
+## Workflow Factory is right for you if
+
+- You run the same Hermes job every day or every week.
+- The result must follow a specific format or meet a clear standard.
+- A scheduled job can fail silently and you need to know when.
+- Prompts or models change over time and you need a stable version of the job.
+- You want proof that a revised job is better before it replaces the current one.
+
+If you only need a one-off answer from an agent, you do not need Workflow Factory.
+
+## Features
+
+| | |
+|---|---|
+| **Saved job rules**<br>The inputs, allowed tools, required result, and checks stay together as one approved job. | **Checks on every result**<br>Code checks the parts a machine can verify. A separate model can judge qualities such as whether a report is well supported. |
+| **Clear failures**<br>Every run ends in pass, retry, or stop. The record explains which check failed. | **Run history**<br>See the inputs, result, models, cost, files, and failure reason for each run. |
+| **Schedule checks**<br>Find jobs that never started, started late, ran twice, or never finished. No model is used for this check. | **Safer updates**<br>Run the current and revised jobs on the same saved cases. Protected cases can block a worse version. |
+
+## Problems it solves
+
+| Without Workflow Factory | With Workflow Factory |
+|---|---|
+| A cron job sends whatever prompt happens to be there. | The approved job says what goes in, what must come out, and what tools are allowed. |
+| The agent says it finished, but nobody checks the result. | Every result must pass the job's checks before it counts as successful. |
+| A scheduled run disappears or gets stuck. | The schedule check flags missing, late, duplicate, and unfinished runs. |
+| A prompt or model update quietly makes the job worse. | The revised job faces the same saved cases as the current version before it can replace it. |
+| The chat ends and the failure details disappear. | Each run leaves a local record of what happened and why. |
+
+## The safety boundary
+
+Version `0.1.0` supports **read-only jobs**. It refuses a job before execution if the job would:
+
+- post content;
+- buy something;
+- send a message;
+- change an external account;
+- perform an unknown side effect.
+
+Workflow Factory does not replace Hermes. Hermes still owns the models, tools, credentials, schedules, and delivery routes. The plugin adds rules and checks around one recurring job. It does not start another server or provide a drag-and-drop workflow builder.
+
+A model cannot write its own grading rules, approve them, grade its work, and replace the current job by itself. A person must approve the checks.
+
+## Quickstart
 
 Requires Hermes Agent and Python `3.11` or newer.
 
-### 1. Install
+### 1. Install the plugin
 
 ```bash
 hermes plugins install https://github.com/4d-Studio/smart-agent-os --enable
@@ -67,7 +79,7 @@ Confirm that it loaded:
 hermes plugins list --plain
 ```
 
-### 2. Configure local models and tools
+### 2. Set the local models and tools
 
 ```bash
 mkdir -p "${HERMES_HOME:-$HOME/.hermes}/workflow-factory"
@@ -75,22 +87,17 @@ curl -fsSL https://raw.githubusercontent.com/4d-Studio/smart-agent-os/main/confi
   -o "${HERMES_HOME:-$HOME/.hermes}/workflow-factory/config.json"
 ```
 
-Edit `config.json` with:
-
-- the project folder the job may read;
-- the Hermes tools it may use;
-- the names of required environment variables, never secret values;
-- the local models Hermes should use to do, judge, and audit the work.
+Edit `config.json` with the project folder, available Hermes tools, required environment variable names, and models for doing, judging, and auditing the work. Store environment variable names, never secret values.
 
 The judge must use a different model family from the model doing the job. See [model setup](./docs/model-profiles.md).
 
-### 3. Create a job
+### 3. Create the job
 
 Tell Hermes:
 
 > Turn this recurring job into a Workflow Factory workflow: [describe the job].
 
-The bundled skill creates and validates the job. If the job needs model-based checks, Hermes stops and asks for approval:
+The bundled skill asks for the missing rules and validates the finished job. If the job needs model-based checks, Hermes stops for your approval:
 
 ```text
 /workflow-approve <draft-id>
@@ -99,7 +106,7 @@ The bundled skill creates and validates the job. If the job needs model-based ch
 
 ### 4. Run it
 
-After approval, ask Hermes to run the saved workflow with the required inputs. The bundled skill starts the run, follows the returned instructions, submits the result for checking, and reports success only after the checks pass.
+Ask Hermes to run the approved workflow with the required inputs. The bundled skill starts the run, follows the job instructions, submits the result for checking, and reports success only after the checks pass.
 
 ### 5. Check scheduled jobs
 
@@ -107,18 +114,18 @@ After approval, ask Hermes to run the saved workflow with the required inputs. T
 hermes workflow audit
 ```
 
-This check uses no model. It compares the runs Hermes was supposed to start with the runs that actually finished.
+This compares the runs Hermes was supposed to start with the runs that actually finished. It uses no model.
 
 ## Repository contents
 
-- The native Hermes plugin and its five workflow tools
-- The bundled workflow-authoring skill
-- Commands to approve or reject a job
-- Commands to audit schedules and compare revisions
-- The job file formats and validation code
+- Native Hermes plugin with five workflow tools
+- Bundled skill for creating and running jobs
+- Approval commands
+- Schedule checking and revision comparison commands
+- Job file formats and validation code
 - Tests, security guidance, and operator documentation
 
-Models, credentials, schedules, destinations, and private run records stay on your Hermes installation. Workflow Factory does not start another server.
+Models, credentials, schedules, destinations, and private run records stay on your Hermes installation.
 
 ## Technical reference
 
