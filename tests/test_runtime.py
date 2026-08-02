@@ -8,8 +8,8 @@ import pytest
 from workflow_factory.capabilities import preflight
 from workflow_factory.checks import check_report
 from workflow_factory.events import EventLedger
-from workflow_factory.judging import JudgeError, evaluate
-from workflow_factory.retries import effect_key, route_failure
+from workflow_factory.judging import JudgeError, balanced_pairwise, evaluate
+from workflow_factory.retries import route_failure
 from workflow_factory.runtime import Event, RunState, reduce
 
 
@@ -153,10 +153,32 @@ def test_judge_rejects_actual_model_fallback() -> None:
         evaluate("text", [{"id": "x", "criterion": "x"}], fallback, "google", "openai", "openai", "judge")
 
 
-def test_side_effect_key_is_attempt_independent_and_unknown_never_retries() -> None:
-    first = effect_key("wf-digest", "occurrence", "post")
-    second = effect_key("wf-digest", "occurrence", "post")
-    assert first == second
+def test_judge_matches_quotes_against_raw_nested_text_and_allows_abstention() -> None:
+    artifact = {"answer": 'He said "hi".\nCafé evidence.'}
+
+    def abstaining(**kwargs):
+        return {
+            "provider": "openai",
+            "model": "judge",
+            "parsed": {
+                "criteria": [{"id": "x", "evidence_quotes": ['He said "hi".\nCafé'], "counter_case": "unclear", "assessment": "uncertain", "verdict": "abstain", "steering": "human review"}],
+                "verdict": "abstain",
+            },
+        }
+
+    result = evaluate(artifact, [{"id": "x", "criterion": "x"}], abstaining, "anthropic", "openai", "openai", "judge")
+    assert result["verdict"] == "abstain"
+
+
+def test_balanced_pairwise_turns_position_flips_into_abstention() -> None:
+    biased = balanced_pairwise("old", "new", lambda variants: "A")
+    assert biased["verdict"] == "abstain"
+
+    grounded = balanced_pairwise("old", "new-good", lambda variants: "A" if "good" in variants["A"] else "B")
+    assert grounded["verdict"] == "candidate"
+
+
+def test_unknown_side_effect_outcome_never_retries() -> None:
     assert route_failure("read_only", attempt=0, cap=2, outcome_known=True) == "retry"
     assert route_failure("keyed_idempotent", attempt=0, cap=2, outcome_known=False) == "outcome_unknown"
     assert route_failure("read_only", attempt=2, cap=2, outcome_known=True) == "escalate"

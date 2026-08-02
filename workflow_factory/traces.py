@@ -2,6 +2,7 @@ from __future__ import annotations
 
 
 _SECRET_KEYS = {"authorization", "token", "password", "secret", "api_key", "cookie", "set-cookie"}
+_TERMINAL_TYPES = {"workflow.success", "workflow.terminal_fail", "workflow.infra_error", "workflow.escalated", "workflow.outcome_unknown", "workflow.aborted"}
 
 
 def sanitize(value):
@@ -12,22 +13,31 @@ def sanitize(value):
     return value
 
 
-def derive_cases(events: list[dict]) -> list[dict]:
+def derive_cases(events: list[dict], *, limit: int = 25) -> list[dict]:
+    if limit < 1 or limit > 25:
+        raise ValueError("trace analysis batches are capped at 25")
     created = {event["run_id"]: event for event in events if event.get("type") == "workflow.created"}
+    terminal = {event["run_id"]: event for event in events if event.get("type") in _TERMINAL_TYPES}
     cases = []
-    for event in events:
-        if event.get("type") != "workflow.success" or event["run_id"] not in created:
+    for run_id in sorted(created):
+        if run_id not in terminal:
             continue
-        start = created[event["run_id"]]
-        if "report" not in event.get("data", {}):
-            continue
+        start, end = created[run_id], terminal[run_id]
+        failures = end.get("data", {}).get("failures", [])
         cases.append(
             {
-                "id": f"production-{event['run_id']}",
-                "source": "production",
-                "workflow_id": start["data"]["workflow_id"],
-                "input": sanitize(start["data"].get("inputs", {})),
-                "expected": sanitize(event["data"]["report"]),
+                "id": f"production-{run_id}",
+                "source": "production-derived-candidate",
+                "source_ids": [run_id],
+                "workflow_id": start.get("data", {}).get("workflow_id"),
+                "workflow_digest": start.get("data", {}).get("workflow_digest"),
+                "input": sanitize(start.get("data", {}).get("inputs", {})),
+                "observed_status": end.get("type", "").removeprefix("workflow."),
+                "observed_failure_shape": [failure.get("code") for failure in failures if isinstance(failure, dict) and failure.get("code")],
+                "task": {"condition": "Recreate the initiating decision condition through the production-shaped interface."},
+                "approval": {"harness": False, "environment": False, "task": False},
             }
         )
+        if len(cases) == limit:
+            break
     return cases

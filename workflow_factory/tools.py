@@ -8,6 +8,7 @@ from typing import Any, Callable
 from .authoring import DraftStore
 from .compiler import compile_workflow, parse_source
 from .service import Service
+from .validation import validate_source
 
 
 def factory_home() -> Path:
@@ -19,7 +20,11 @@ def factory_home() -> Path:
 
 def _result(call: Callable[[], dict[str, Any]]) -> str:
     try:
-        return json.dumps(call(), sort_keys=True)
+        result = call()
+        if "ok" not in result:
+            failed_states = {"terminal_fail", "escalated", "infra_error", "outcome_unknown", "aborted"}
+            result = {"ok": result.get("state") not in failed_states, **result}
+        return json.dumps(result, sort_keys=True)
     except Exception as exc:
         return json.dumps({"ok": False, "error": str(exc), "error_type": type(exc).__name__})
 
@@ -27,9 +32,12 @@ def _result(call: Callable[[], dict[str, Any]]) -> str:
 def validate_handler(args: dict, **_: Any) -> str:
     def run() -> dict[str, Any]:
         source = parse_source(args["source"])
-        compiled = compile_workflow(source)
+        validate_source(source, require_approval=False)
         if draft_id := args.get("draft_id"):
             DraftStore(factory_home() / "drafts").save(draft_id, source)
+        if source["evaluations"]["semantic"]:
+            return {"ok": True, "workflow": source, "lock": None, "awaiting_human_approval": True}
+        compiled = compile_workflow(source)
         return {"ok": True, "workflow": compiled.ir, "lock": compiled.lock}
 
     return _result(run)

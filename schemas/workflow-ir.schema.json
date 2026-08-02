@@ -12,6 +12,7 @@
     "trigger",
     "environment",
     "execution",
+    "input_contract",
     "output_contract",
     "evaluations",
     "report",
@@ -152,6 +153,44 @@
             "compensatable",
             "non_retryable"
           ]
+        }
+      }
+    },
+    "input_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "properties",
+        "required",
+        "additional_properties"
+      ],
+      "properties": {
+        "properties": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+          },
+          "additionalProperties": {
+            "enum": [
+              "string",
+              "number",
+              "integer",
+              "boolean",
+              "object",
+              "array"
+            ]
+          }
+        },
+        "required": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "additional_properties": {
+          "type": "boolean"
         }
       }
     },

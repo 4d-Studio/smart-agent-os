@@ -13,13 +13,40 @@ from .judging import evaluate
 from .models import Failure
 from .retries import route_failure
 from .runtime import Event, RunState, reduce
-from .validation import digest
+from .validation import digest, validate_inputs
+
+
+class ConfigError(ValueError):
+    pass
+
+
+def _load_config(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ConfigError(f"invalid_config: {exc}") from exc
+    required = {"project_root", "available_tools", "configured_env_names", "model_profiles"}
+    if not isinstance(value, dict) or set(value) != required:
+        raise ConfigError(f"invalid_config: expected exactly {sorted(required)}")
+    if not isinstance(value["project_root"], str) or not Path(value["project_root"]).is_absolute():
+        raise ConfigError("invalid_config: project_root must be an absolute path")
+    if not all(isinstance(value[name], list) and all(isinstance(item, str) for item in value[name]) for name in ("available_tools", "configured_env_names")):
+        raise ConfigError("invalid_config: tool and environment names must be string arrays")
+    profiles = value["model_profiles"]
+    if not isinstance(profiles, dict) or not profiles:
+        raise ConfigError("invalid_config: model_profiles must be a non-empty object")
+    for name, profile in profiles.items():
+        if not isinstance(name, str) or not isinstance(profile, dict) or set(profile) != {"provider", "model", "family"}:
+            raise ConfigError("invalid_config: every model profile requires provider, model, and family")
+        if not all(isinstance(profile[key], str) and profile[key] for key in profile):
+            raise ConfigError("invalid_config: model profile values must be non-empty strings")
+    return value
 
 
 class Service:
     def __init__(self, home: Path, *, llm: Callable[..., dict[str, Any]] | None = None) -> None:
         self.home = Path(home)
-        self.config = json.loads((self.home / "config.json").read_text())
+        self.config = _load_config(self.home / "config.json")
         self.project_root = Path(self.config["project_root"]).resolve()
         self.ledger = EventLedger(self.home / "events.jsonl")
         self.llm = llm
@@ -67,12 +94,19 @@ class Service:
         except Exception as exc:
             return self._transition(run_id, Event.PREFLIGHT_FAIL, {"failures": [{"code": str(exc), "message": str(exc)}]})
 
+        try:
+            validate_inputs(workflow["input_contract"], inputs)
+        except Exception as exc:
+            return self._transition(run_id, Event.PREFLIGHT_FAIL, {"failures": [{"code": "invalid_inputs", "message": str(exc)}]})
+
         failures = preflight(
             workflow,
             project_root=self.project_root,
             available_tools=set(self.config.get("available_tools", [])),
             configured_env_names=set(self.config.get("configured_env_names", [])),
         )
+        if workflow["execution"]["side_effect_class"] != "read_only":
+            failures.append(Failure("side_effects_disabled", "v0.1 executes read-only workflows only"))
         required_profile = workflow["execution"]["executor_model_profile"]
         if required_profile not in self.config.get("model_profiles", {}):
             failures.append(Failure("missing_model_profile", required_profile))
@@ -114,7 +148,7 @@ class Service:
             return self._transition(run_id, Event.JUDGE_ERROR, {"failures": [{"code": "missing_model_profile", "message": "judge"}]})
         try:
             verdict = evaluate(
-                artifact=json.dumps(report, sort_keys=True),
+                artifact=report,
                 criteria=criteria,
                 llm=self.llm,
                 generator_family=generator["family"],
@@ -131,7 +165,7 @@ class Service:
                 return self._transition(run_id, Event.JUDGE_ERROR, {"failures": [{"code": "auditor_not_independent", "message": auditor["family"]}]})
             try:
                 audit = evaluate(
-                    artifact=json.dumps(report, sort_keys=True),
+                    artifact=report,
                     criteria=criteria,
                     llm=self.llm,
                     generator_family=generator["family"],
@@ -147,6 +181,12 @@ class Service:
                     Event.DISAGREE,
                     {"reason": "judge_auditor_disagreement", "judge": verdict, "auditor": audit, "report": report},
                 )
+        if verdict["verdict"] == "abstain":
+            return self._transition(
+                run_id,
+                Event.DISAGREE,
+                {"reason": "judge_abstained", "judge": verdict, "auditor": audit, "report": report},
+            )
         if verdict["verdict"] == "fail":
             failures = [{"code": "semantic_fail", "message": item["steering"]} for item in verdict["criteria"] if item["verdict"] == "fail"]
             return self._failure(run_id, workflow, failures, judge=verdict, auditor=audit)

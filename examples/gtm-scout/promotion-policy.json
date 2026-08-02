@@ -1,6 +1,11 @@
 {
+  "baseline_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "candidate_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+  "changed_variables": ["workflow_digest"],
   "minimum_delta": 0.0,
   "minimum_ci_lower": 0.0,
   "max_protected_regressions": 0,
-  "note": "Example only. Pre-register policy per workflow before comparison."
+  "deterministic_checks_pass": false,
+  "verifier_fixtures_pass": false,
+  "judge_calibration_pass": false
 }

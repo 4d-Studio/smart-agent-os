@@ -3,10 +3,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from tests.test_core import VALID_SOURCE
 from workflow_factory.authoring import DraftStore
 from workflow_factory.compiler import compile_workflow, parse_source
-from workflow_factory.service import Service
+from workflow_factory.service import ConfigError, Service
+
 
 
 def setup_home(home: Path, source_text: str = VALID_SOURCE) -> dict:
@@ -60,6 +63,35 @@ def test_start_refuses_tampered_ir_and_missing_capability(tmp_path: Path) -> Non
     assert result["failures"][0]["code"] == "digest_mismatch"
 
 
+def test_v01_refuses_all_side_effecting_workflows_before_execution(tmp_path: Path) -> None:
+    source = VALID_SOURCE.replace("retry_cap: 2", "retry_cap: 0").replace(
+        "side_effect_class: read_only", "side_effect_class: non_retryable"
+    )
+    setup_home(tmp_path, source)
+    result = Service(tmp_path).start("gtm-scout", {})
+    assert result["state"] == "terminal_fail"
+    assert result["failures"][0]["code"] == "side_effects_disabled"
+
+
+def test_service_rejects_malformed_or_incomplete_local_config(tmp_path: Path) -> None:
+    (tmp_path / "config.json").write_text("{bad")
+    with pytest.raises(ConfigError, match="invalid_config"):
+        Service(tmp_path)
+    (tmp_path / "config.json").write_text(json.dumps({"project_root": str(tmp_path)}))
+    with pytest.raises(ConfigError, match="model_profiles"):
+        Service(tmp_path)
+
+
+def test_start_rejects_inputs_outside_the_approved_contract(tmp_path: Path) -> None:
+    setup_home(tmp_path)
+    wrong_type = Service(tmp_path).start("gtm-scout", {"market": 42})
+    assert wrong_type["state"] == "terminal_fail"
+    assert wrong_type["failures"] == [{"code": "invalid_inputs", "message": "inputs.market must be string"}]
+    unknown = Service(tmp_path).start("gtm-scout", {"other": "x"})
+    assert unknown["state"] == "terminal_fail"
+    assert "unknown input" in unknown["failures"][0]["message"]
+
+
 def test_submit_invokes_cross_family_judge_and_records_actual_model(tmp_path: Path) -> None:
     source = parse_source(VALID_SOURCE)
     source["evaluations"]["semantic"] = [{"id": "useful", "criterion": "Actionable"}]
@@ -99,6 +131,19 @@ def test_submit_invokes_cross_family_judge_and_records_actual_model(tmp_path: Pa
     result = service.submit(run["run_id"], {"answer": "yes", "evidence": [{"quote": "yes", "source_text": "yes"}]})
     assert result["state"] == "success"
     assert result["judge"]["actual_model"] == "openai/judge"
+
+    def abstaining_llm(**kwargs):
+        response = fake_llm(**kwargs)
+        response["parsed"]["criteria"][0]["verdict"] = "abstain"
+        response["parsed"]["criteria"][0]["steering"] = "human review"
+        response["parsed"]["verdict"] = "abstain"
+        return response
+
+    service = Service(tmp_path, llm=abstaining_llm)
+    run = service.start("gtm-scout", {})
+    result = service.submit(run["run_id"], {"answer": "yes", "evidence": [{"quote": "yes", "source_text": "yes"}]})
+    assert result["state"] == "escalated"
+    assert result["reason"] == "judge_abstained"
 
 
 def test_session_end_marks_open_attempt_unknown_and_abort_is_terminal(tmp_path: Path) -> None:

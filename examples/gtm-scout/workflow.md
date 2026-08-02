@@ -19,6 +19,10 @@ execution:
   executor_model_profile: executor
   retry_cap: 1
   side_effect_class: read_only
+input_contract:
+  properties: {"product":"string","audience":"string","question":"string"}
+  required: ["product","audience","question"]
+  additional_properties: false
 output_contract:
   kind: structured
   path: null

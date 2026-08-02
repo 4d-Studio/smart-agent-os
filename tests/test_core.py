@@ -31,6 +31,10 @@ execution:
   executor_model_profile: active
   retry_cap: 2
   side_effect_class: read_only
+input_contract:
+  properties: {"market":"string","product":"string"}
+  required: []
+  additional_properties: false
 output_contract:
   kind: structured
   path: null
@@ -69,6 +73,18 @@ def test_compile_rejects_invalid_contracts(change: dict, message: str) -> None:
     for key, value in change.items():
         source[key] = value
     with pytest.raises(WorkflowError, match=message):
+        compile_workflow(source)
+
+
+def test_input_contract_is_required_and_strict() -> None:
+    source = parse_source(VALID_SOURCE)
+    source.pop("input_contract")
+    with pytest.raises(WorkflowError, match="input_contract"):
+        compile_workflow(source)
+
+    source = parse_source(VALID_SOURCE)
+    source["input_contract"]["required"] = ["unknown"]
+    with pytest.raises(WorkflowError, match="required"):
         compile_workflow(source)
 
 
@@ -124,6 +140,12 @@ def test_approval_digest_freezes_output_and_report_contract(tmp_path: Path) -> N
     approved["report"]["required_sections"] = ["different"]
     with pytest.raises(WorkflowError, match="approval_digest"):
         compile_workflow(approved)
+
+    store.save("input-draft", source)
+    approved_inputs = store.approve("input-draft")
+    approved_inputs["input_contract"]["properties"]["market"] = "object"
+    with pytest.raises(WorkflowError, match="approval_digest"):
+        compile_workflow(approved_inputs)
 
 
 @pytest.mark.parametrize(

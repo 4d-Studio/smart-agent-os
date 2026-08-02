@@ -52,7 +52,11 @@ def test_gtm_pilot_compiles_and_runs_end_to_end(tmp_path: Path) -> None:
         "next_step": "Launch one seven-day experiment with ten qualified replies as success.",
     }
     service = Service(tmp_path, llm=llm)
-    run = service.start("gtm-scout", {"product": "Dewey"}, hermes_execution_id="hermes-1")
+    run = service.start(
+        "gtm-scout",
+        {"product": "Dewey", "audience": "founders", "question": "Which seven-day acquisition wedge should we test?"},
+        hermes_execution_id="hermes-1",
+    )
     result = service.submit(run["run_id"], report)
     assert result["state"] == "success"
     assert result["judge"]["actual_model"] == "openai/judge"

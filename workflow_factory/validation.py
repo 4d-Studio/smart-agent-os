@@ -33,7 +33,7 @@ def digest(value: Any) -> str:
 def approval_payload(source: dict[str, Any]) -> dict[str, Any]:
     return {
         key: source.get(key)
-        for key in ("goal", "capability", "environment", "output_contract", "evaluations", "report")
+        for key in ("goal", "capability", "environment", "input_contract", "output_contract", "evaluations", "report")
     }
 
 
@@ -56,7 +56,7 @@ def _safe_relative(value: Any, name: str, *, nullable: bool = False) -> None:
         raise WorkflowError(f"{name} must be a safe relative path")
 
 
-def validate_source(source: dict[str, Any]) -> None:
+def validate_source(source: dict[str, Any], *, require_approval: bool = True) -> None:
     required = (
         "api_version",
         "id",
@@ -65,6 +65,7 @@ def validate_source(source: dict[str, Any]) -> None:
         "trigger",
         "environment",
         "execution",
+        "input_contract",
         "output_contract",
         "evaluations",
         "report",
@@ -126,6 +127,26 @@ def validate_source(source: dict[str, Any]) -> None:
         if not re.fullmatch(r"[A-Z][A-Z0-9_]*", name):
             raise WorkflowError("required_env_names must contain environment variable names only")
 
+    inputs = _mapping(
+        source["input_contract"],
+        "input_contract",
+        {"properties", "required", "additional_properties"},
+    )
+    if not isinstance(inputs["properties"], dict) or not inputs["properties"]:
+        raise WorkflowError("input_contract.properties must be a non-empty mapping")
+    allowed_input_types = {"string", "number", "integer", "boolean", "object", "array"}
+    for name, kind in inputs["properties"].items():
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", name):
+            raise WorkflowError("input property names must be safe lowercase identifiers")
+        if kind not in allowed_input_types:
+            raise WorkflowError(f"input_contract.properties.{name} has unsupported type")
+    if not isinstance(inputs["required"], list) or len(set(inputs["required"])) != len(inputs["required"]):
+        raise WorkflowError("input_contract.required must be a unique string list")
+    if not all(isinstance(name, str) and name in inputs["properties"] for name in inputs["required"]):
+        raise WorkflowError("input_contract.required must reference declared properties")
+    if not isinstance(inputs["additional_properties"], bool):
+        raise WorkflowError("input_contract.additional_properties must be boolean")
+
     output = _mapping(source["output_contract"], "output_contract", {"kind", "path", "schema_ref"})
     if output["kind"] not in {"artifact", "structured", "message"}:
         raise WorkflowError("output_contract.kind is unsupported")
@@ -141,8 +162,38 @@ def validate_source(source: dict[str, Any]) -> None:
     if side_effect != "read_only" and retry_cap:
         raise WorkflowError("side-effecting workflows cannot automatically retry execution")
     semantic = evaluations.get("semantic", [])
-    if semantic:
+    if semantic and require_approval:
         approval = source.get("approval_digest")
         expected = digest(approval_payload(source))
         if approval != expected:
             raise WorkflowError("semantic evaluations require a current human approval_digest")
+
+
+def validate_inputs(contract: dict[str, Any], values: Any) -> None:
+    if not isinstance(values, dict):
+        raise WorkflowError("inputs must be a mapping")
+    properties = contract["properties"]
+    missing = [name for name in contract["required"] if name not in values]
+    if missing:
+        raise WorkflowError(f"inputs missing: {', '.join(sorted(missing))}")
+    unknown = values.keys() - properties.keys()
+    if unknown and not contract["additional_properties"]:
+        raise WorkflowError(f"unknown input: {', '.join(sorted(unknown))}")
+    python_types = {
+        "string": str,
+        "number": (int, float),
+        "integer": int,
+        "boolean": bool,
+        "object": dict,
+        "array": list,
+    }
+    for name, value in values.items():
+        if name not in properties:
+            continue
+        kind = properties[name]
+        expected = python_types[kind]
+        valid = isinstance(value, expected)
+        if kind in {"number", "integer"} and isinstance(value, bool):
+            valid = False
+        if not valid:
+            raise WorkflowError(f"inputs.{name} must be {kind}")
