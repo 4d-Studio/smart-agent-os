@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./docs/assets/workflow-factory-hero.png" alt="Workflow Factory — approve the job once, run it the same way every time, keep the receipt" width="1200">
+  <img src="./docs/assets/workflow-factory-hero.png" alt="Workflow Factory for Hermes" width="1200">
 </p>
 
 <p align="center">
@@ -10,172 +10,172 @@
 </p>
 
 <p align="center">
-  <a href="#your-agent-worked-in-the-demo-the-real-job-runs-tuesday-at-6am"><strong>Why it exists</strong></a> ·
-  <a href="#four-moves-one-standard"><strong>How it works</strong></a> ·
-  <a href="#install"><strong>Try it</strong></a> ·
-  <a href="#a-real-workflow-gtm-scout"><strong>GTM Scout</strong></a> ·
-  <a href="./docs/operations.md"><strong>Operator guide</strong></a>
+  <a href="#what-ships"><strong>What ships</strong></a> ·
+  <a href="#the-problem"><strong>Problem</strong></a> ·
+  <a href="#how-it-works"><strong>How it works</strong></a> ·
+  <a href="#install-and-use"><strong>Install and use</strong></a> ·
+  <a href="./docs/operations.md"><strong>Operations</strong></a>
 </p>
 
-**Approve the job once. Run it the same way every time. Keep the receipt.**
+## Workflow Factory
 
-A prompt can produce a good answer once. A real job has to produce good work next Tuesday, on new inputs, after the model changes, with proof.
+This repository ships Workflow Factory, a native Hermes plugin. It turns a recurring agent job into a versioned contract, then checks each run against it.
 
-Workflow Factory turns a job you describe in plain language into an approved operating contract for a Hermes agent. The contract says what goes in, what good work looks like, who checks it, when the agent should stop, and what evidence must survive the run.
+## What ships
+
+- Hermes loads five workflow tools, two approval commands, one bundled skill, an operator CLI, and a session-end hook from the plugin.
+- The source format records what goes in, what must come out, which tools the job may use, which models take each role, and how the result gets graded.
+- The compiler validates that source and produces versioned workflow IR plus an approval digest.
+- A human approves semantic grading criteria before the workflow can run.
+- The runtime uses one state machine. Retries are bounded, preflight fails closed, and every run appends evidence to a ledger it cannot rewrite.
+- Each Hermes installation points three separate roles, executor, judge, and auditor, at its own models.
+- Deterministic output checks run before the judge applies approved semantic criteria.
+- Evaluation tools replay old cases, review judgments blind, calibrate judges, compare revisions on matched cases, and block promotion when protected cases regress.
+- The auditor compares scheduled cron occurrences with Hermes attempts and completed workflow runs without using an LLM.
+
+Hermes remains the runtime. Models, credentials, and private run data stay on the local installation. This repository adds no server, graph engine, or scheduler database.
+
+## The problem
+
+A prompt does not define a reliable recurring job. Run it on a schedule and nothing pins down what goes in, what must come out, which tools it may touch, or how anyone can tell it succeeded. Workflow Factory locks those decisions into a versioned contract and records why each run passed or failed.
+
+## How it works
+
+```text
+job description
+    ↓
+workflow source
+    ↓ validate + compile
+versioned IR
+    ↓ human approval
+approved digest
+    ↓ preflight
+execute → deterministic checks → semantic judge
+    ↓
+append-only evidence
+    ↓
+audit · replay · compare · promote
+```
+
+Each stage adds a constraint the next stage can verify:
+
+1. **Author.** A person describes the job, accepted inputs, required output, allowed tools, environment, model roles, and evaluation criteria.
+2. **Compile.** The compiler validates the source and emits canonical workflow IR. The approval digest covers the compiled contract, including input and output schemas.
+3. **Approve.** If the workflow contains semantic criteria, a human must approve them before execution. A model cannot approve its own grading standard.
+4. **Configure.** Each Hermes installation maps logical roles (`executor`, `judge`, `auditor`) to its own providers and models.
+5. **Preflight.** The runtime checks the approval digest, inputs, tools, environment variable names, model mappings, project path, and side-effect classification. Failures abort before work begins.
+6. **Execute.** Hermes performs the work through the parent agent. The runtime permits only its fixed state transitions and retry path.
+7. **Evaluate.** Deterministic checks run first. A separately configured judge handles the approved semantic criteria and may score, abstain, or escalate. The ledger records the judge's model identity and reasoning.
+8. **Record.** State transitions, failures, model identities, token costs, artifacts, traces, and Hermes execution IDs write to a hash-chained event ledger. Each event links to its predecessor.
+9. **Audit.** The mechanical auditor compares expected schedule occurrences with actual Hermes attempts and terminal workflow states. It does not use an LLM.
+10. **Improve.** Frozen cases replay a revised workflow. Baseline and candidate versions run on matched inputs, and protected regression checks can block promotion.
+
+## Current limits
+
+Version `0.1.0` runs read-only workflows. It rejects a workflow before execution if the job would post, purchase, send a message, mutate an account, or request an unknown side effect.
+
+- One compiled contract runs through one state machine; there is no workflow graph engine.
+- Hermes executes the work and holds the local model and tool configuration; no second agent server is involved.
+- Hermes cron schedules the work, and the local evidence ledger records what happened; there is no second scheduler database.
+
+## Install and use
+
+Requires Hermes Agent and Python `3.11` or newer. Before the first run, the local config must map the workflow roles to models Hermes can call.
+
+### 1. Install the plugin
 
 ```bash
 hermes plugins install https://github.com/4d-Studio/smart-agent-os --enable
 ```
 
-## Your agent worked in the demo. The real job runs Tuesday at 6am.
-
-You built an agent. You showed it off. It nailed the task.
-
-Then you put it on a schedule. A month later, the model has changed. The prompt has drifted. A run disappears. A result sounds convincing, but nobody can say which standard it passed. The agent still appears to work; the job itself has no memory.
-
-Workflow Factory gives the job a durable shape. A human defines the standard before the run. The agent works inside a fixed loop. Every decision leaves evidence. New versions must beat the old version on the same cases before they can replace it.
-
-![A good answer is not the same as a reliable job](./docs/assets/workflow-factory-story.png)
-
-## Four moves. One standard.
-
-### 1. Describe the job
-
-Write down who the work serves, what inputs it accepts, what the agent may use, what it must return, and what counts as success. Workflow Factory compiles that description into a versioned contract.
-
-### 2. Approve the standard
-
-A human approves the exact contract and evaluation criteria. The agent that wrote the workflow cannot quietly approve its own definition of "good."
-
-### 3. Run the work
-
-Hermes performs the job through one controlled loop. Basic checks happen first. Model judgment comes later, through a separately configured model. Retries are limited, unsupported actions are refused, and uncertainty can escalate instead of being hidden.
-
-### 4. Prove and improve
-
-Each run leaves an append-only record of what happened, what passed, what failed, which models were used, and which artifacts were produced. Real runs can become sanitized replay cases. Candidate versions face the same cases as the current version, side by side.
-
-## What changes once the job has a contract
-
-- **A contract for the work.** Inputs, outputs, tools, environment, evidence, and success criteria travel together.
-- **Human ownership of quality.** Semantic standards do not change unless a person approves them.
-- **Independent checks.** Deterministic verification runs before model judgment; executor and judge roles stay separate.
-- **A record that survives the chat.** Runs, failures, costs, artifacts, transitions, and Hermes execution IDs remain inspectable.
-- **A path to better versions.** Replay old cases and compare a proposed version against the current one before switching.
-- **A mechanical watchdog.** A no-LLM auditor reconciles expected schedules, Hermes attempts, and completed workflow records so silent misses become alerts.
-
-Hermes remains the runtime. It owns models, tools, credentials, channels, schedules, and execution. Workflow Factory supplies the operating discipline. There is no second agent server to run.
-
-## A real workflow: GTM Scout
-
-The included [GTM Scout workflow](./examples/gtm-scout/workflow.md) researches one narrow market question for a founder.
-
-The contract requires exactly one seven-day acquisition experiment, a falsifiable success metric, material risks, and exact quotes behind important claims. A human approves that standard once. Every future run is judged against the same promise.
-
-It is deliberately ordinary. The point is not a flashy demo. The point is that the tenth market report should be held to the same standard as the first, and that a proposed improvement should have to prove it is better.
-
-## Install
-
-Workflow Factory is a native Hermes plugin. It bundles five workflow tools, a skill, approval commands, an operator CLI, and a session-end hook.
+Verify installation:
 
 ```bash
-hermes plugins install https://github.com/4d-Studio/smart-agent-os --enable
+hermes plugins list --plain
+```
+
+### 2. Create local configuration
+
+```bash
 mkdir -p "${HERMES_HOME:-$HOME/.hermes}/workflow-factory"
 curl -fsSL https://raw.githubusercontent.com/4d-Studio/smart-agent-os/main/config.example.json \
   -o "${HERMES_HOME:-$HOME/.hermes}/workflow-factory/config.json"
 ```
 
-Edit the local config with:
+Edit `config.json` with the local project path, available Hermes tools, configured environment variable names, and model mappings. Store only environment variable names in the file. Never store secret values in configuration.
 
-- the project directory the workflow may access;
-- the tool names available on this Hermes installation;
-- the names of required environment variables (never their values);
-- local model mappings for executor, judge, and auditor roles.
+The judge must use a different model family from the executor. Hermes plugin configuration must also permit the selected judge and auditor provider/model overrides. See [model profiles](./docs/model-profiles.md).
 
-Credentials, private run data, Discord routes, and provider choices stay on the host. They do not belong in GitHub.
+### 3. Author and approve a workflow
 
-### Create the first workflow
+Ask Hermes to turn the job description into a Workflow Factory workflow. The bundled skill directs Hermes to call `workflow_validate` with a stable draft ID.
 
-Tell Hermes the job in normal language and ask it to turn that job into a Workflow Factory workflow. If the workflow contains semantic criteria, Hermes will stop for human approval:
+If the workflow has semantic evaluation criteria, validation stops at `awaiting_human_approval`. Approve or reject the exact draft:
 
 ```text
 /workflow-approve <draft-id>
+/workflow-reject <draft-id>
 ```
 
-After approval, Hermes can run the same contract again with new inputs while preserving the evidence trail.
+Approval compiles and stores the immutable workflow envelope under `$HERMES_HOME/workflow-factory/approved/`.
 
-See the [operator guide](./docs/operations.md) for local files, recovery, scheduling, and mechanical audit.
+### 4. Run it through Hermes
 
-## How the proof works
+The bundled skill uses this tool sequence:
 
 ```text
-human intent
-    ↓
-approved contract
-    ↓
-execute → verify → judge → record
-    ↑                    ↓
-    └──── replay ← compare
+workflow_start → perform returned instructions → workflow_submit
 ```
 
-Workflow Factory separates three questions that agent systems often blur together:
+- `workflow_start` validates declared inputs and preflight requirements before work begins.
+- `workflow_submit` runs deterministic checks and the configured semantic judge.
+- `workflow_status` recovers the current state from the ledger.
+- `workflow_abort` stops a run when the operator explicitly requests it.
 
-1. **Did the run happen?** The mechanical auditor reconciles schedules and execution records without an LLM.
-2. **Did the output satisfy the hard contract?** Deterministic checks answer this first.
-3. **Was the work actually good?** A separately configured judge applies the human-approved semantic criteria and may abstain.
+A run is complete only when `workflow_submit` returns `success`. Retry instructions come only from the runtime and remain bounded by the approved contract.
 
-Read the [evaluation protocol](./docs/evaluation-protocol.md) for replay approval, judge calibration, paired statistics, and promotion gates.
+### 5. Audit scheduled workflows
 
-## Designed to fail clearly
+```bash
+hermes workflow audit
+```
 
-Version 0.1 runs read-only workflows. Workflows that post, purchase, mutate accounts, or create other unsupported side effects are rejected before execution.
+Install the no-agent audit wrapper and print the Hermes cron command:
 
-The runtime also fails closed when:
+```bash
+hermes workflow install-auditor --schedule '*/5 * * * *' --deliver origin
+```
 
-- required inputs, tools, environment names, or model mappings are missing;
-- the actual judge provider or model differs from the approved route;
-- evidence quotes do not appear in the submitted report;
-- retry limits are reached;
-- the judge lacks enough evidence or independent reviewers disagree;
-- scheduled work is missing, late, duplicated, drifted, or left without a terminal record.
+The wrapper is silent when healthy. Missing, late, duplicate, drifted, orphaned, or overdue runs produce findings. Auditor crashes remain visible as non-zero exit codes.
 
-These are current boundaries, not promises hidden behind future scaffolding. See [Security](./SECURITY.md) and [model profiles](./docs/model-profiles.md) for the exact trust model.
+### 6. Replay and compare revisions
 
-## Improvement has to earn its way in
+```bash
+hermes workflow derive-cases --help
+hermes workflow blind --help
+hermes workflow calibrate --help
+hermes workflow compare --help
+```
 
-Production runs can become sanitized replay cases without turning old answers into the truth. A proposed version and the current version face the same frozen cases. The new version is promoted only when the paired evidence clears the human-approved bar and no protected result gets worse.
+Replay and promotion require frozen cases, independent verification, human-approved evaluation setup, paired baseline/candidate results, and an exact candidate digest. See the [evaluation protocol](./docs/evaluation-protocol.md).
 
-The [evaluation protocol](./docs/evaluation-protocol.md) explains replay, blind review, judge calibration, and promotion. The [research map](./docs/research-map.md) connects those choices to their sources and production modules. The [architecture decisions](./docs/decisions/) explain why the factory uses one fixed loop, human approval, host-local configuration, and no separate server.
+## Reference
 
-## Project map
+- [Workflow source schema](./schemas/workflow-source.schema.json)
+- [Compiled IR schema](./schemas/workflow-ir.schema.json)
+- [Operations](./docs/operations.md)
+- [Evaluation protocol](./docs/evaluation-protocol.md)
+- [Model profiles](./docs/model-profiles.md)
+- [Architecture decisions](./docs/decisions/)
+- [Security](./SECURITY.md)
+- [Research map](./docs/research-map.md)
 
-- [`examples/gtm-scout/`](./examples/gtm-scout/) — complete pilot workflow, replay fixtures, negative controls, and promotion policy
-- [`schemas/`](./schemas/) — published workflow source and compiled-contract schemas
-- [`docs/operations.md`](./docs/operations.md) — local files, recovery, scheduling, and mechanical audit
-- [`docs/evaluation-protocol.md`](./docs/evaluation-protocol.md) — how quality is measured and versions are promoted
-- [`docs/model-profiles.md`](./docs/model-profiles.md) — how each Hermes host maps logical roles to local models
-- [`SECURITY.md`](./SECURITY.md) — security and trust boundaries
-
-## Verify
+## Development
 
 ```bash
 python3 -m pip install -e '.[dev]'
 python3 -m pytest -q -p no:cacheprovider
 ```
-
-The same test suite runs in GitHub Actions. A clean release must also install from the GitHub URL into an isolated Hermes home and complete the plugin lifecycle through the registered surfaces.
-
-## Status
-
-Workflow Factory is at `v0.1.0`. The compiler, approval gate, runtime, evidence ledger, replay tools, evaluation loop, mechanical auditor, GTM Scout pilot, and native Hermes integration are working and covered by the release suite.
-
-The next releases should expand supported workflow shapes only when their safety and evaluation paths are real. The project will not advertise a capability because a disconnected helper exists.
-
-## Contributing
-
-Issues and pull requests should describe the job being improved, the failure mode, and the evidence that the change is better. Changes to runtime behavior should include replay or regression cases.
-
-For private vulnerabilities, follow [Security](./SECURITY.md). For release history, see the [Changelog](./CHANGELOG.md).
 
 ## License
 
