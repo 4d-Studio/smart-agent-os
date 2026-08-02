@@ -1,0 +1,2 @@
+{"id":"narrow-b2b","input":{"product":"A research agent","audience":"small B2B founders","question":"Which acquisition wedge should be tested first?"},"expected":{"must_include":["one experiment","seven-day metric","exact evidence"]}}
+{"id":"consumer-creator","input":{"product":"A creator research bot","audience":"independent video creators","question":"What recurring research pain has buying intent?"},"expected":{"must_include":["one experiment","seven-day metric","exact evidence"]}}

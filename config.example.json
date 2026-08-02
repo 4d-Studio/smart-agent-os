@@ -1,0 +1,10 @@
+{
+  "project_root": "/absolute/path/to/project",
+  "available_tools": ["web_search", "web_extract"],
+  "configured_env_names": [],
+  "model_profiles": {
+    "executor": {"provider": "LOCAL_PROVIDER", "model": "LOCAL_MODEL", "family": "MODEL_FAMILY"},
+    "judge": {"provider": "DIFFERENT_PROVIDER", "model": "JUDGE_MODEL", "family": "DIFFERENT_FAMILY"},
+    "auditor": {"provider": "THIRD_PROVIDER", "model": "AUDITOR_MODEL", "family": "THIRD_FAMILY"}
+  }
+}

@@ -1,0 +1,14 @@
+name: workflow-factory
+version: 0.1.0
+description: "Compile, run, evaluate, and audit declarative workflows through Hermes."
+author: 4D Studio
+kind: standalone
+platforms: [linux, macos]
+provides_tools:
+  - workflow_validate
+  - workflow_start
+  - workflow_submit
+  - workflow_status
+  - workflow_abort
+hooks:
+  - on_session_end

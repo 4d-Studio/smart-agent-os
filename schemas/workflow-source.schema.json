@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/4d-Studio/smart-agent-os/schemas/workflow-source.schema.json",
+  "title": "Workflow source",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["api_version", "id", "goal", "capability", "trigger", "environment", "execution", "output_contract", "evaluations", "report", "instructions"],
+  "properties": {
+    "api_version": {"const": "workflow.4d/v1"},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}$"},
+    "goal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statement", "serves", "out_of_scope"],
+      "properties": {
+        "statement": {"type": "string", "minLength": 1},
+        "serves": {"type": "string", "minLength": 1},
+        "out_of_scope": {"type": "string", "minLength": 1}
+      }
+    },
+    "capability": {"type": "string", "minLength": 1},
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "schedule"],
+      "properties": {
+        "kind": {"enum": ["manual", "cron", "webhook"]},
+        "schedule": {"type": ["string", "null"]},
+        "audit": {"type": "boolean"}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cwd", "required_tools", "required_env_names", "network", "clock"],
+      "properties": {
+        "cwd": {"type": "string", "minLength": 1},
+        "required_tools": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "required_env_names": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"}},
+        "network": {"enum": ["none", "allowlist", "open"]},
+        "clock": {"enum": ["live", "frozen"]}
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["executor_model_profile", "retry_cap", "side_effect_class"],
+      "properties": {
+        "executor_model_profile": {"type": "string", "minLength": 1},
+        "retry_cap": {"type": "integer", "minimum": 0, "maximum": 3},
+        "side_effect_class": {"enum": ["read_only", "naturally_idempotent", "keyed_idempotent", "reconcilable", "compensatable", "non_retryable"]}
+      }
+    },
+    "output_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path", "schema_ref"],
+      "properties": {
+        "kind": {"enum": ["artifact", "structured", "message"]},
+        "path": {"type": ["string", "null"]},
+        "schema_ref": {"type": ["string", "null"]}
+      }
+    },
+    "evaluations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deterministic", "semantic"],
+      "properties": {
+        "deterministic": {"type": "array"},
+        "semantic": {"type": "array"}
+      }
+    },
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required_sections"],
+      "properties": {"required_sections": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}}
+    },
+    "instructions": {"type": "string", "minLength": 1},
+    "approval_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+  }
+}

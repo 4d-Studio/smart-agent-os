@@ -1,0 +1,3 @@
+{"id":"unsupported-claims","failure":"Market claims have URLs but no exact quotes."}
+{"id":"activity-not-experiment","failure":"Next step lists generic activity without a falsifiable metric."}
+{"id":"multiple-recommendations","failure":"Report offers a menu instead of exactly one experiment."}

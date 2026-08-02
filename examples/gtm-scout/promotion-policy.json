@@ -1,0 +1,6 @@
+{
+  "minimum_delta": 0.0,
+  "minimum_ci_lower": 0.0,
+  "max_protected_regressions": 0,
+  "note": "Example only. Pre-register policy per workflow before comparison."
+}

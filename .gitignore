@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.hermes/
+*.egg-info/
+build/
+dist/
+
+# Hermes-local state
+config.json
+.workflow-factory/
+events.jsonl
+events.jsonl.lock
+*.quarantine-*
+runs/
+traces/
+
+# Secrets
+.env
+.env.*
+!.env.example
